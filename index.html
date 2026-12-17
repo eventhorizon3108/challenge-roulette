@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Challenge &amp; Punishment Randomiser</title>
+<meta name="claude:search" content="A challenge roulette for gaming and drinking games. Roll a random challenge with a countdown timer and a punishment picked on a spinning wheel, with random events, mid-race pop-ups, drinking rules you log with one key, rule cards that stack through the night, race placement drinks, double or nothing and a drink intensity setting. Hard and Brutal levels shorten timers and stack punishments for every fail in a row, and quick add and starter packs fill each game with challenges. A voice announcer and party sounds call the action, and a night summary shows drinks, streaks and your nemesis challenge. Big-screen mode suits a second monitor, and the desktop app adds global hotkeys. Like a dare spinner or truth-or-dare wheel for video game runs.">
+<meta name="theme-color" content="#3446d1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["shortcuts"]}</script>
+<style>
+:root{--bg:#eceef8;--card:#fff;--tx:#181a33;--mut:#686c8c;--ch:#3446d1;--pu:#d12e66;--bd:#d9dcee;--in:#f3f4fb;--ok:#177a45;--pv:#8f5600;--ev:#6a2bd9;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12132a;--card:#1c1e3e;--tx:#eef0ff;--mut:#9a9fc8;--ch:#97a3ff;--pu:#ff80a8;--bd:#2d3060;--in:#14162f;--ok:#55d894;--pv:#ffc857;--ev:#cfaaff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12132a;--card:#1c1e3e;--tx:#eef0ff;--mut:#9a9fc8;--ch:#97a3ff;--pu:#ff80a8;--bd:#2d3060;--in:#14162f;--ok:#55d894;--pv:#ffc857;--ev:#cfaaff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+main{max-width:640px;margin:0 auto;padding:18px 14px 80px}
+h1{font-size:1.5rem;margin:4px 2px 14px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.1rem;margin:0 0 10px;font-weight:700}
+h3{font-size:1rem;margin:18px 0 6px;font-weight:700}
+section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+#arena{border-radius:24px;padding:18px}
+.half{border-left:6px solid var(--ch);padding:2px 0 2px 14px;margin:6px 0 14px}
+.half.p{border-color:var(--pu)}
+.half.v{border-color:var(--pv)}#pa .rb button{min-height:36px;padding:6px 12px}
+#pr{margin:2px 0 0}#pr li{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed var(--bd)}#pr li:first-child{border-top:0}
+#pr .num{flex:none;min-width:1.8em;height:1.8em;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;background:var(--in);border:1px solid var(--bd);color:var(--tx)}
+#pr .num.o{color:var(--mut);border-style:dashed}
+#pr .t{flex:1;min-width:0;font-weight:700;color:var(--pv);font-size:1.15rem;overflow-wrap:anywhere}
+#pr li button{flex:none;min-height:40px;padding:6px 12px}#pr li button.x{padding:6px 8px}
+#plc{margin:4px 0 12px}#plc .pk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#plc .pk button{min-width:48px;min-height:44px;padding:6px 10px}#plb{color:var(--ch)}
+#wh{display:block;width:min(78vw,300px);height:min(78vw,300px);margin:6px auto 4px}
+.flip{display:inline-block;animation:flip .3s linear infinite}@keyframes flip{to{transform:rotateY(360deg)}}
+#popc{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(92vw,720px);background:var(--ev);color:var(--bg);border-radius:24px;padding:22px 26px;box-shadow:0 20px 60px rgb(0 0 0/.35);cursor:pointer;text-align:center}
+#popc .lbl{color:inherit;opacity:.85;font-size:1rem}#popc .big{font-size:clamp(1.8rem,6vw,3rem)}#popc.pop{animation:popc .5s ease-out}@keyframes popc{0%{transform:translate(-50%,-50%) scale(.8);opacity:0}60%{transform:translate(-50%,-50%) scale(1.04);opacity:1}to{transform:translate(-50%,-50%)}}
+#sum{position:fixed;inset:0;z-index:7;background:rgb(8 9 24/.6);display:flex;align-items:center;justify-content:center;padding:14px}
+#sum .sc{background:var(--card);border:1px solid var(--bd);border-radius:20px;width:100%;max-width:600px;max-height:100%;overflow:auto;padding:18px;position:relative}
+#sum h2{margin:0}.hl{font-size:clamp(1.5rem,5vw,2.1rem);font-weight:800;margin:10px 0 12px;letter-spacing:-.01em}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}.tiles div{background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}.tiles b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}.tiles span{font-size:.8rem;color:var(--mut);font-weight:600}
+@media(max-width:420px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.nem{margin:0 0 12px;font-weight:600}.nem b{color:var(--pu)}
+.cw{position:relative;margin:6px 0 2px}.cht{display:flex;align-items:flex-end;gap:2px;height:130px;border-bottom:1px solid var(--bd)}
+.cc{flex:1 1 0;max-width:24px;height:100%;display:flex;align-items:flex-end;outline-offset:0;border-radius:4px 4px 0 0}.cc i{display:block;width:100%;background:var(--ch);border-radius:4px 4px 0 0}.cc:hover i,.cc:focus-visible i{opacity:.75}
+#sum .cnt{color:var(--tx);font-weight:700}.cax{display:flex;justify-content:space-between;gap:8px;white-space:nowrap;font-size:.8rem;color:var(--mut);margin-top:4px;font-variant-numeric:tabular-nums}
+#tip{position:absolute;pointer-events:none;background:var(--tx);color:var(--bg);font-size:.85rem;font-weight:600;padding:6px 9px;border-radius:8px;white-space:nowrap;z-index:2;transform:translate(-50%,-100%)}#tip b{font-size:1rem}
+.dtab{width:100%;border-collapse:collapse;font-size:.9rem;margin:4px 0}.dtab td,.dtab th{text-align:left;padding:4px 6px;border-top:1px solid var(--bd);font-variant-numeric:tabular-nums}.dtab td+td,.dtab th+th{text-align:right}
+.half.e{border-color:var(--ev)}#evt{color:var(--ev)}
+.pop{animation:pop .5s ease-out}@keyframes pop{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.03);opacity:1}to{transform:none}}
+.tabs{display:flex;gap:8px;margin:0 0 14px}.tabs button{flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd)}.tabs button.on{background:var(--ch);color:var(--bg);border-color:transparent}
+.tabs .bg{flex:none}@media(max-width:480px){.tabs .wide{display:none}}
+#ch{font-size:clamp(1.6rem,6vw,2.2rem)}
+#btns button{flex:1 1 40%;min-height:58px;font-size:1.1rem}#btns button.g{min-height:48px}
+#tm.warn{color:var(--pu);animation:pulse .6s infinite alternate}@keyframes pulse{to{opacity:.5}}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cf{position:fixed;top:-30px;font-size:26px;pointer-events:none;z-index:6;animation:fall 1.8s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#tm.warn,.shake,.pop,.flip,#popc.pop{animation:none}}
+summary{cursor:pointer;font-weight:700;padding:8px 4px;list-style:none;border-radius:8px}summary::-webkit-details-marker{display:none}summary::before{content:"▸";display:inline-block;width:1.1em;color:var(--mut)}details[open]>summary::before{content:"▾"}summary:hover{background:var(--in)}#tl{font-weight:700}
+.in{margin:2px 0 8px 10px;padding-left:12px;border-left:2px solid var(--bd)}
+.in>.f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;color:var(--mut);font-size:.9rem}
+summary.c{color:var(--ch)}summary.p{color:var(--pu)}summary.v{color:var(--pv)}summary.e{color:var(--ev)}#T>details>summary{font-size:1.15rem}
+.lbl{font-size:.85rem;color:var(--mut);font-weight:600}
+.big{font-size:1.5rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+#ch{color:var(--ch)}#pu{color:var(--pu)}
+#tm{font-size:clamp(3.4rem,15vw,5rem);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:4px 0 12px;line-height:1}
+.flash{animation:fl .5s 8 alternate}
+@keyframes fl{to{background:var(--pu);color:#fff}}
+.flash .lbl,.flash .big{color:inherit}
+@media(prefers-reduced-motion:reduce){.flash{animation:none;outline:4px solid var(--pu)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.grow{flex:1;min-width:0}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 16px;background:var(--ch);color:var(--bg);cursor:pointer;min-height:44px}
+button.ok{background:var(--ok)}button.no{background:var(--pu)}
+button.ok,button.no{color:#fff}
+button.g{background:var(--in);color:var(--tx);border:1px solid var(--bd);padding:8px 12px;min-height:40px}
+button.x{background:none;color:var(--mut);padding:6px 10px;min-height:36px}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--in);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;min-height:40px;max-width:100%}
+.f input,.f select{font-size:16px}
+input.n{width:74px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--ch)}
+.chk{display:flex;gap:10px;align-items:center;margin:8px 0}
+.drk{display:inline-flex;gap:6px;align-items:center;color:var(--tx);font-weight:600}
+:focus-visible{outline:3px solid var(--ch);outline-offset:2px}
+ul{list-style:none;margin:6px 0;padding:0}
+textarea{width:100%;resize:vertical;display:block}
+li{padding:8px 0;border-top:1px solid var(--bd)}
+li .top{display:flex;gap:6px;align-items:center}
+li .t{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+li textarea.t{display:block;width:auto;resize:none;field-sizing:content;line-height:1.3;background:transparent;border-color:transparent;padding:6px 8px;margin-left:-8px}
+li textarea.t:hover,li textarea.t:focus{background:var(--in);border-color:var(--bd)}
+li .f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--mut);font-size:.9rem}
+li input.n{width:68px;padding:6px;min-height:36px}
+li select{padding:6px;min-height:36px;max-width:12em}
+.sm{display:block;font-weight:400;font-size:.85rem;color:var(--mut)}
+.cnt{white-space:nowrap;color:var(--mut);font-size:.9rem}
+.bar{height:8px;border-radius:4px;background:var(--bd);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ok)}
+#tl{flex:1 1 230px}#ow{margin:10px 0 4px}#ows{color:var(--pu);font-weight:700}
+#prog{margin-bottom:6px;font-weight:700;color:var(--ch)}
+.mut{color:var(--mut)}
+.hint{font-size:.85rem;color:var(--mut);margin:0 0 6px}
+.sv{border-top:1px dashed var(--bd);padding-top:10px;margin-top:10px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;max-width:90%;z-index:9;display:flex;gap:12px;align-items:center}
+#toast button{background:none;color:inherit;border:1px solid currentColor;padding:6px 12px;min-height:36px;flex:none}
+/* quick add and difficulty */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.seg button{flex:1 1 auto;background:var(--in);color:var(--tx);border:1px solid var(--bd);min-height:42px;padding:8px 12px}
+.seg button.on{background:var(--ch);color:var(--bg);border-color:transparent}
+.seg button.on[data-q=p],.seg button.on[data-lv=brutal]{background:var(--pu)}.seg button.on[data-q=v]{background:var(--pv)}.seg button.on[data-q=e]{background:var(--ev)}
+#qt{margin:4px 0 6px}
+#dfr{margin:0 0 8px}
+.chip{background:var(--in);color:var(--tx);border:1px solid var(--bd);border-radius:999px;padding:4px 14px;min-height:34px;font-size:.9rem}
+.chip.hot{color:var(--pu);border-color:var(--pu)}
+/* linking devices */
+#lnc{font-size:clamp(2rem,9vw,2.8rem);font-weight:800;letter-spacing:.14em;font-variant-numeric:tabular-nums;color:var(--ch);margin:2px 0 6px}
+#lni{width:9em;text-transform:uppercase;letter-spacing:.12em;font-weight:700;font-size:1.1rem}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mut);margin-right:8px}.dot.on{background:var(--ok)}.dot.wait{background:var(--pv)}
+/* big screen, for a second monitor */
+#hud{display:none}
+body.big main{max-width:1500px;padding:1.5vmin 2vmin}
+body.big h1,body.big .tabs,body.big main>section:not(#arena){display:none!important}
+body.big #arena{min-height:calc(100vh - 3vmin);display:flex;flex-direction:column;justify-content:center;padding:2.5vmin 4vmin;margin:0;border-radius:3vmin}
+body.big #hud{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:1vmin}
+body.big #hs{font-weight:800;font-size:clamp(1.1rem,3.4vmin,2.6rem);font-variant-numeric:tabular-nums}
+body.big .lbl,body.big .chip{font-size:clamp(.9rem,2.4vmin,1.6rem)}
+body.big .half{border-left-width:max(6px,1vmin);padding-left:2.5vmin;margin:.6vmin 0 1.6vmin}
+body.big #ch{font-size:clamp(2rem,7vmin,7rem)}
+body.big #tm{font-size:clamp(4rem,16vmin,14rem);margin:.5vmin 0 1.5vmin}
+body.big #pu,body.big #evt{font-size:clamp(1.6rem,5.5vmin,5rem)}
+body.big #cols{display:flex;flex-direction:row-reverse;gap:4vmin;align-items:flex-start}body.big #mc{flex:1;min-width:0}
+body.big #pa{flex:0 0 34%;margin:.6vmin 0 0;min-width:0}body.big #tm.res{font-size:clamp(3rem,12vmin,10rem)}
+body.big #pr .t{font-size:clamp(1.1rem,3.2vmin,2.6rem)}body.big #pa .rb{display:none!important}body.big #pr li{padding:.4vmin 0}
+body.big #pr .num{font-size:clamp(.9rem,2.2vmin,1.6rem)}body.big #pr li button{font-size:clamp(1rem,2.4vmin,1.8rem);min-height:0;padding:.6vmin 1.4vmin}
+body.big #prog{font-size:clamp(1rem,2.8vmin,2rem)}
+body.big #btns{justify-content:center}body.big #btns button{flex:0 1 auto;min-width:200px;white-space:nowrap}
+body.big #wh{width:30vmin;height:30vmin}
+body.big #plc .pk button{font-size:clamp(1rem,2.6vmin,2rem);min-width:6vmin;min-height:5vmin}
+body.big #popc{width:min(80vw,1300px);padding:4vmin 5vmin}body.big #popc .lbl{font-size:clamp(1rem,3vmin,2.2rem)}body.big #popc .big{font-size:clamp(2rem,8vmin,7rem)}
+body.big #sum .sc{max-width:1100px;padding:3vmin}body.big .hl{font-size:clamp(1.6rem,6vmin,4rem)}body.big .tiles b{font-size:clamp(1.6rem,5vmin,3.6rem)}body.big .tiles span,body.big .nem,body.big #sum .lbl{font-size:clamp(.9rem,2.2vmin,1.5rem)}body.big .cht{height:22vmin}body.big #sum h2{font-size:clamp(1.2rem,3vmin,2.2rem)}body.big .cax,body.big #sum .cnt,body.big #sum li .t{font-size:clamp(.9rem,2.2vmin,1.5rem)}
+</style></head><body><main>
+<h1>Challenge roulette 🎲</h1>
+<nav class="tabs"><button data-tab="play">▶ Play</button><button data-tab="setup">⚙️ Setup</button><button class="bg" id="inst" hidden title="Install as an app">📲<span class="wide"> Install</span></button><button class="bg" data-a="big" title="Big screen for a second monitor">🖥<span class="wide"> Big screen</span></button></nav>
+
+<section class="pl" id="arena">
+ <div id="hud"><span id="hs" class="grow"></span><button class="g" data-a="sum">🌙 Summary</button><button class="g" data-a="fs">⛶ Full screen</button><button class="g" data-a="big">✕ Exit big screen</button></div>
+ <div id="dfr"><button class="chip" data-a="lv" id="dif" title="Difficulty. Tap to change it."></button></div>
+ <div class="lbl" id="prog" hidden></div>
+ <div id="cols">
+ <div class="half v" id="pa" hidden><div class="lbl" id="pal">Rules</div><ul id="pr"></ul><div class="row rb"><button class="g" data-a="pas" id="pab">🔄 New passive</button><button class="g" data-a="clrules" id="crb">Clear rule cards</button></div></div>
+ <div id="mc">
+ <div class="half e" id="ev" hidden><div class="lbl" id="evl">⚡ Random event</div><div class="big" id="evt"></div></div>
+ <div class="half" id="cb"><div class="lbl" id="cl">Your challenge</div><div class="big" id="ch"></div></div>
+ <div id="tm" aria-live="polite"></div>
+ <div class="half p" id="pb"><div class="lbl" id="pl">If you fail</div><canvas id="wh" hidden aria-hidden="true"></canvas><div class="big" id="pu"></div></div>
+ <div class="half" id="plc" hidden><div class="lbl">🏁 Where did you finish? <span id="plb"></span></div><div class="pk" id="plk"></div></div>
+ <div class="row" id="btns"></div>
+ </div></div>
+</section>
+<section class="pl">
+ <div class="row"><span id="tl" class="grow"></span><button class="g" data-a="qgo">＋ Add challenges</button><button class="g" data-a="sum">🌙 Night summary</button><button class="g" data-a="clr">Reset</button></div>
+ <div id="ow" hidden><div id="ows"></div><ul id="owl"></ul></div>
+ <details data-o="dk" id="dkd" hidden><summary id="dks">Drink tally</summary><ul id="dkl"></ul></details>
+ <details data-o="gs"><summary>Stats by game</summary><ul id="gsl"></ul></details>
+ <details data-o="hist"><summary>Recent rolls</summary><ul id="hl"></ul></details>
+ <p class="hint" id="kh"></p>
+</section>
+
+<section class="su" id="qa">
+ <h2>Quick add</h2>
+ <p class="hint">Pick a game and a list, then type or paste one per line.</p>
+ <div class="row"><select id="qg" class="grow" aria-label="Game to add to"></select></div>
+ <div class="row" id="qnr" hidden><input id="qn" class="grow" placeholder="New game name, like Mario Kart 8" maxlength="40" aria-label="New game name"></div>
+ <div class="seg" role="group" aria-label="List to add to"><button data-q="c">Challenges</button><button data-q="p">Punishments</button><button data-q="v">Passives</button><button data-q="e">Events</button></div>
+ <textarea id="qt" rows="4" aria-label="Lines to add"></textarea>
+ <p class="hint" id="qh"></p>
+ <div class="row"><button class="grow" data-x="qadd">Add</button></div>
+ <div class="row sv"><select id="qs" class="grow" aria-label="Starter pack"></select><button class="g" data-x="qpack">Add pack</button></div>
+ <p class="hint">A starter pack fills the game picked above with challenges, drinking punishments, passive rules and random events. Edit or remove any of them below.</p>
+</section>
+<section class="su" id="df">
+ <h2>Difficulty</h2>
+ <div class="seg" role="group" aria-label="Difficulty"><button data-lv="normal">🙂 Normal</button><button data-lv="hard">🌶️ Hard</button><button data-lv="brutal">💀 Brutal</button></div>
+ <p class="hint" id="lvh"></p>
+</section>
+<section class="su" id="T"></section>
+<section class="su">
+ <h2>Defaults</h2>
+ <p class="hint">Used for any challenge or punishment without its own numbers. Leave max empty for a fixed amount.</p>
+ <div class="lbl">Challenge time</div>
+ <div class="row" id="tf">
+  Total <input class="n" type="number" min="1" inputmode="numeric" data-s="tT" placeholder="total" aria-label="Total time"> or range <input class="n" type="number" min="1" inputmode="numeric" data-s="tA" placeholder="min" aria-label="Min time">
+  <span>to <input class="n" type="number" min="1" inputmode="numeric" data-s="tB" placeholder="max" aria-label="Max time"></span>
+  <select data-s="tU" aria-label="Unit"><option value="s">seconds</option><option value="m">minutes</option></select>
+ </div>
+ <div class="lbl">Times to do the punishment</div>
+ <div class="row">
+  <input class="n" type="number" min="1" inputmode="numeric" data-s="qA" placeholder="min" aria-label="Min times">
+  <span>to <input class="n" type="number" min="1" inputmode="numeric" data-s="qB" placeholder="max" aria-label="Max times"></span>
+ </div>
+ <label class="chk"><input type="checkbox" data-s="hide"> Hide the punishment until you fail (always on in Brutal)</label>
+ <div class="row"><label class="chk" style="margin:0"><input type="checkbox" data-s="snd"> Alarm sound</label><button class="g" id="test">🔊 Test</button></div>
+</section>
+<section class="su">
+ <h2>Random events and drinks</h2>
+ <p class="hint">Add random events with Quick add at the top, or inside a game folder above. Events in General can turn up in every game. Punishments and events ticked 🍺 Drink go on your drink tally instead of the to-do list. Anything with drink, sip, shot or chug in it starts ticked.</p>
+ <div class="row">Chance of an event on each roll <input class="n" type="number" min="0" max="100" inputmode="numeric" data-s="ev" placeholder="0" aria-label="Event chance in percent"> %</div>
+ <div class="row">Chance of a mid-race pop-up during a timed challenge <input class="n" type="number" min="0" max="100" inputmode="numeric" data-s="pop" placeholder="0" aria-label="Pop-up chance in percent"> %</div>
+ <p class="hint">Pop-ups use events set to Mid-race or Either (the When box on each event). They land somewhere in the middle of the timer.</p>
+ <div class="row"><span class="grow">Drink intensity</span><select data-s="int" aria-label="Drink intensity"><option value="0.5">Light (half the drinks)</option><option value="1">Normal</option><option value="2">Heavy (double the drinks)</option></select></div>
+ <p class="hint">Intensity only changes drink amounts: drink punishments, drink events, drinking rules, placement drinks and skip penalties. Anything else stays as it is, and it works on top of the difficulty level.</p>
+</section>
+<section class="su">
+ <h2>Announcer and effects</h2>
+ <div class="row"><label class="chk grow" style="margin:0"><input type="checkbox" data-s="voice"> Voice announcer</label><select data-s="vc" aria-label="Voice"><option value="">Default voice</option><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select><button class="g" id="vtest">🗣 Test</button></div>
+ <p class="hint">Reads out each roll, the result, pop-ups and drinks. It starts after your first click or key press on this page.</p>
+ <div class="row"><label class="chk grow" style="margin:0"><input type="checkbox" data-s="party"> Party sounds</label><button class="g" id="ptest">🎺 Test</button></div>
+ <p class="hint">A cheer when you pass, a sad trombone when you fail, and an air horn for events.</p>
+ <label class="chk"><input type="checkbox" data-s="wheel"> Spin a wheel for the punishment</label>
+</section>
+<section class="su" id="G">
+ <h2>Game order</h2>
+ <p class="hint">Turn this on to work through your games in the order of the folders above. Set how many challenges to do from each game inside its folder.</p>
+ <label class="chk"><input type="checkbox" data-s="seq"> Work through games in order</label>
+ <label class="chk"><input type="checkbox" data-s="mix"> Use punishments from every game, not just the challenge’s own</label>
+ <div class="row"><button class="g" data-x="restart">↺ Restart sequence</button></div>
+</section>
+<section class="su" id="hk">
+ <h2>Hotkeys</h2>
+ <p class="hint">Tap a key, then press the one you want. Backspace clears it, Escape cancels. Hotkeys work on the Play tab. Ctrl+Z (or ⌘Z) undoes while the Undo button shows.</p>
+ <div id="hkl"></div>
+ <div class="row"><button class="g" data-x="hkreset">Reset hotkeys</button></div>
+ <h3>Global hotkeys</h3>
+ <p class="hint">For playing with this on a second monitor: these work even while your game has focus. They use your keys above with a modifier, like Ctrl+Shift+P for Passed.</p>
+ <div class="row"><span class="grow">Modifier</span><select data-s="gm" aria-label="Global hotkey modifier"><option value="Control+Shift">Ctrl + Shift</option><option value="Alt+Shift">Alt + Shift (Option + Shift on Mac)</option><option value="">Off</option></select></div>
+ <div id="gx"></div>
+</section>
+<section class="su" id="ln">
+ <h2>🔗 Link your devices</h2>
+ <p class="hint">Keep the same games, challenges, punishments, passives, events and game settings on your PC and your phone. Open the app on both, show a code on one and type it on the other. After that they sync whenever both are open and online. Stats, drinks and sound settings stay on each device.</p>
+ <div id="lnb"></div>
+</section>
+<section class="su" id="bk">
+ <h2>Backup and share</h2>
+ <p class="hint">Export copies all your lists and settings as text. Paste it on another device, or send it to a friend, then press Import. Import replaces your current lists, and you can undo it.</p>
+ <textarea id="bx" rows="3" aria-label="Backup text"></textarea>
+ <div class="row"><button class="g" data-x="exp">Export</button><button class="g" data-x="imp">Import</button></div>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+<div id="popc" hidden role="alert"><div class="lbl" id="popl">📣 Mid-race pop-up</div><div class="big" id="popt"></div><div class="lbl" id="popx"></div></div>
+<div id="sum" hidden role="dialog" aria-modal="true" aria-labelledby="sumh"><div class="sc"><div class="row" style="margin-top:0"><h2 id="sumh" class="grow">🌙 Night summary</h2><button class="x" data-a="sumx" aria-label="Close summary">✕</button></div><div id="sumb"></div><div class="row"><button class="g" data-a="sumcp">📋 Copy summary</button><button class="no" data-a="night">🌙 Start a new night</button></div><div id="tip" hidden></div></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const n=v=>Math.max(0,Math.round(+v||0));
+const R=(a,b)=>{a=n(a);b=n(b);if(a>b)[a,b]=[b,a];return a+Math.floor(Math.random()*(b-a+1))};
+const pick=a=>a[R(0,a.length-1)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const id=x=>(x.g||"")+"\n"+x.t;
+const KS=["c","p","v","e"];
+const ST="crp2",RT="crp2r",DK={roll:" ",pass:"p",fail:"f",skip:"s",done:"d",undo:"u",big:"b",gamble:"g",sum:"n",pause:"",more:"",pas:""},T0={p:0,f:0,s:0,k:0,l:0,best:0};
+const DRX=/\b(drinks?|sips?|shots?|chug|gulp|beers?|wine|waterfall|finish your)\b/i;
+const isDr=x=>x.dr!=null?!!x.dr:DRX.test(x.t);
+const EF={double:"Double punishment",triple:"Triple punishment",safe:"No punishment this round",half:"Half time",more:"Double time",rule:"New rule for the night"};
+const evW=x=>x.w==="mid"||x.w==="either"?x.w:"roll";
+/* difficulty: tm scales timers, pm grows punishments that have an amount, stk adds that much per fail in a row */
+const LVS={
+ normal:{i:"🙂",n:"Normal",tm:1,pm:1,stk:0,skip:0,ev:0,hide:false,d:"Your own times and amounts. Skips are free."},
+ hard:{i:"🌶️",n:"Hard",tm:.75,pm:1.5,stk:1,skip:1,ev:10,hide:false,d:"Timers are 25% shorter. Punishments with an amount, like Take sips | 2-4, are 1.5× bigger, plus 1 more for every fail in a row. Skipping costs a drink, and events turn up more often."},
+ brutal:{i:"💀",n:"Brutal",tm:.5,pm:2,stk:2,skip:2,ev:25,hide:true,d:"Timers are cut in half. Punishments with an amount are doubled, plus 2 more for every fail in a row. Skipping costs 2 drinks, events turn up even more often, and punishments stay hidden until you fail."}};
+const LO=["normal","hard","brutal"];
+const lvK=()=>LVS[S.set.lv]?S.set.lv:"hard",LV=()=>LVS[lvK()];
+let S={c:[],p:[],v:[],e:[],games:[],open:{root:1},keys:{...DK},order:[],cnt:{},t:{...T0},gs:{},owe:[],dk:{},dks:0,dl:[],h:[],rules:[],place:{},cf:{},set:{tT:"",tA:"",tB:"",tU:"s",qA:"",qB:"",hide:false,snd:true,ev:"20",pop:"30",int:"1",voice:true,vc:"",party:true,wheel:true,gm:"Control+Shift",big:false,lv:"hard"}};
+let V={c:{},p:{},v:{},e:{}};
+/* new default keys only go to a free key, so old hotkeys never clash */
+function mk(k){const o={...(k||{})};for(const a in DK)if(!(a in o))o[a]=Object.values(o).includes(DK[a])?"":DK[a];return o}
+function norm(s){s=s||{};return{c:s.c||[],p:s.p||[],v:s.v||[],e:s.e||[],games:s.games||[],open:s.open||{root:1},order:s.order||[],cnt:s.cnt||{},t:{...T0,...(s.t||{})},gs:s.gs||{},owe:s.owe||[],dk:s.dk||{},dks:s.dks||0,dl:Array.isArray(s.dl)?s.dl:[],h:s.h||[],rules:s.rules||[],place:s.place||{},cf:s.cf||{},keys:mk(s.keys),set:{...S.set,...(s.set||{})}}}
+try{
+ let d=JSON.parse(localStorage.getItem(ST));
+ if(!d){const o=JSON.parse(localStorage.getItem("crp1"));
+  if(o){const st=new Set(["Hold a plank","Balance on one foot","Say the alphabet backwards","Push-ups","Squats","Jumping jacks"]),os=o.S||{},oc=os.set||{};
+   const f=l=>(l||[]).filter(x=>!st.has(x.t));
+   d={S:{c:f(os.c),p:f(os.p),set:{hide:!!oc.hide,snd:oc.snd!==false}},V:o.V}}}
+ if(d){if(d.S)S=norm(d.S);if(d.V)V={...V,...d.V}}
+}catch(e){}
+function persist(){try{localStorage.setItem(ST,JSON.stringify({S,V}))}catch(e){}lnTouch()}
+let tt,undoF=null;
+function toast(m,u){const t=$("#toast");t.innerHTML=`<span>${esc(m)}</span>`+(u?'<button id="undo">Undo</button>':"");undoF=u||null;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true;undoF=null},u?5000:2400)}
+const runS=()=>({ph,cur,end,left,pg,pas,bag,lastC,lastP,lastE});
+function undoTo(snap){return()=>{const d=JSON.parse(snap);S=d.S;V=d.V;if(d.R){applyRun(d.R);if(ph==="run")lock(true)}persist();fill();hk();items();toast("Undone")}}
+function withUndo(m,fn,run){
+ const snap=JSON.stringify({S,V,R:run?runS():null});fn();persist();items();
+ toast(m,undoTo(snap));
+}
+
+/* sound */
+let AC=null;
+function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}return AC}
+function tone(f,t0,len,vol,type){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+len)}
+function beep(force){
+ if(S.set.snd||force)for(let i=0;i<8;i++)tone(i%2?660:880,i*.35,.3,.25,"square");
+ try{navigator.vibrate&&navigator.vibrate([300,100,300,100,300])}catch(e){}
+}
+function blip(f){if(S.set.snd)tone(f,0,.12,.2)}
+/* party sounds, all made here with Web Audio */
+let NB=null;
+function noise(t0,len,vol,f,atk){const a=ac();if(!a)return;
+ if(!NB){NB=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+t0;s.buffer=NB;s.loop=true;bp.type="bandpass";bp.frequency.value=f||1200;bp.Q.value=.8;
+ g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+len*(atk||.3));g.gain.exponentialRampToValueAtTime(.001,t+len);
+ s.connect(bp);bp.connect(g);g.connect(a.destination);s.start(t);s.stop(t+len+.02)}
+function slide(f1,f2,t0,len,vol,type,vib){const a=ac();if(!a)return;
+ const o=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+t0;o.type=type||"sawtooth";
+ o.frequency.setValueAtTime(f1,t);o.frequency.linearRampToValueAtTime(f2,t+len*.8);
+ if(vib){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=6;lg.gain.value=f2*.03;l.connect(lg);lg.connect(o.frequency);l.start(t+len*.3);l.stop(t+len)}
+ lp.type="lowpass";lp.frequency.value=1600;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+.03);g.gain.setValueAtTime(vol,t+len*.75);g.gain.exponentialRampToValueAtTime(.001,t+len);
+ o.connect(lp);lp.connect(g);g.connect(a.destination);o.start(t);o.stop(t+len+.02)}
+const SFX={
+ cheer(){noise(0,1.6,.22,1500,.35);noise(.05,1.4,.12,2600,.4);[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.45,.14,"triangle"))},
+ trombone(){[[466,460],[440,434],[415,410]].forEach(([a,b],i)=>slide(a,b,i*.42,.4,.16));slide(392,388,1.26,1.1,.16,"sawtooth",1)},
+ horn(){[0,5,-6].forEach(d=>{slide(440+d,446+d,0,.35,.07);slide(440+d,446+d,.42,.9,.07)})},
+ tick(){tone(1900,0,.03,.08,"square")},
+ drum(){for(let i=0;i<15;i++)noise(i*.075,.07,.1+i*.012,220,.1);noise(1.12,.35,.35,160,.05)},
+ clink(){tone(1568,0,.25,.14,"triangle");tone(2349,.06,.3,.1,"triangle")},
+ ding(){tone(1318,0,.5,.14);tone(1760,.12,.6,.1)}};
+function party(k,force){if((S.set.party||force)&&SFX[k])try{SFX[k]()}catch(e){}}
+
+/* voice announcer: the Claude voice in the app, the browser's voice elsewhere */
+let TTS=null,sayN=0;
+const spk=(t,q)=>t+(q==null?"":q===1?", once":", "+q+" times");
+const dur=s=>{const m=Math.floor(s/60),r=s%60;return(m?m+(m===1?" minute":" minutes"):"")+(m&&r?" ":"")+(r||!m?r+(r===1?" second":" seconds"):"")};
+function say(t,force){
+ if(!S.set.voice&&!force)return;
+ t=String(t).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,"").replace(/×/g," times ").replace(/\s+/g," ").trim();if(!t)return;
+ const my=++sayN,SS=window.speechSynthesis;try{SS&&SS.cancel()}catch(e){}
+ const fb=()=>{if(my!==sayN||!SS||!window.SpeechSynthesisUtterance)return;try{const u=new SpeechSynthesisUtterance(t);u.rate=1.05;SS.speak(u)}catch(e){}};
+ if(!TTS||typeof TTS.speak!=="function")return fb();
+ const t0=Date.now();let p;
+ try{p=TTS.speak(t,S.set.vc?{voice:S.set.vc}:undefined)}catch(e){return fb()}
+ Promise.resolve(p).catch(e=>{const c=e&&e.code;if(c==="not_granted")TTS=null;if(c!=="busy"&&c!=="rate_limited"&&Date.now()-t0<1500)fb()});
+}
+async function ttsInit(){try{if(window.claude&&typeof window.claude.use==="function")TTS=await window.claude.use("tts")}catch(e){TTS=null}}
+
+/* arena */
+let ph="idle",cur=null,end=0,iv=0,sp=0,left=0,lastS=0,wl=null,tab="play",bind=null,delT=null,delH=0,GL=[""];
+let pg={gi:0,done:0,used:[]},pas=null,bag=[],lastC="",lastP="",lastE="",rn=0,spF=null,gmb=0,pbuf="",pbt=0,popT=0;
+function lock(on){try{if(on){navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{wl=l}).catch(()=>{})}else if(wl){wl.release();wl=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&ph==="run"){wl=null;lock(true)}});
+const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+const hid=()=>!!S.set.hide||LV().hide;
+function reveal(){if(!cur||!cur.ev)return;const e=$("#ev");e.classList.remove("pop");void e.offsetWidth;e.classList.add("pop");party("horn")}
+function announce(){const c=cur;if(!c)return;const P=[];
+ if(c.ev)P.push("Random event: "+spk(c.ev.t,c.ev.q)+(EF[c.ev.x]?". "+EF[c.ev.x]:""));
+ P.push("Challenge: "+c.c+(c.secs?". "+dur(c.secs):""));
+ P.push(c.safe?"No punishment this round":hid()?"Punishment hidden until you fail":"If you fail: "+spk(c.p,c.q));
+ say(P.join(". ")+".")}
+function spin(cp,pp){
+ clearInterval(sp);sp=0;const my=rn,c=cur;
+ const wp=!hid()&&!c.safe&&useWheel(pp)?wheel(pp.map(x=>x.t),c.p):null;
+ const fin=()=>{if(my!==rn)return;reveal();(wp||Promise.resolve(true)).then(ok=>{if(ok&&my===rn){if(wp)draw();announce()}})};
+ if(calm())return fin();
+ let i=0;const cn=cp.map(x=>x.t),pn=pp.map(x=>x.t);
+ $("#ev").hidden=true;spF=fin;
+ sp=setInterval(()=>{$("#ch").textContent=pick(cn);if(!whOn&&!hid()&&!c.safe)$("#pu").textContent=pick(pn);blip(280+i*40);if(++i>9){clearInterval(sp);sp=0;spF=null;draw();fin()}},90);
+}
+/* the punishment wheel */
+let whOn=false,whTok=0;
+const useWheel=pool=>!!S.set.wheel&&!calm()&&new Set(pool.map(x=>x.t||x)).size>1;
+function wheel(labels,chosen){
+ const my=++whTok;whOn=true;
+ let L=[...new Set(labels)];if(!L.includes(chosen))L.push(chosen);
+ const mix=a=>{for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+ if(L.length>12)L=[...mix(L.filter(x=>x!==chosen)).slice(0,11),chosen];
+ mix(L);draw();
+ const cv=$("#wh"),cs=getComputedStyle(document.body),cv_=v=>cs.getPropertyValue(v).trim();
+ const col=["--ch","--pu","--ev","--pv"].map(cv_),txt=cv_("--bg"),ink=cv_("--tx"),card=cv_("--card");
+ const N=L.length,seg=2*Math.PI/N,ci=L.indexOf(chosen),TAU=2*Math.PI;
+ const fin=((-Math.PI/2-(ci+.5)*seg+(Math.random()-.5)*seg*.6)%TAU+TAU)%TAU+TAU*R(4,6);
+ const dpr=window.devicePixelRatio||1,sz=cv.clientWidth||300,r=sz/2,fs=Math.max(10,Math.round(sz/22));
+ cv.width=cv.height=Math.round(sz*dpr);const x=cv.getContext("2d");
+ const short=t=>t.length>16?t.slice(0,15)+"…":t;
+ const paint=rot=>{if(!x)return;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,sz,sz);
+  for(let i=0;i<N;i++){const a0=rot+i*seg;x.beginPath();x.moveTo(r,r);x.arc(r,r,r-4,a0,a0+seg);x.closePath();
+   x.fillStyle=col[N%4===1&&i===N-1?2:i%4];x.fill();x.lineWidth=2;x.strokeStyle=card;x.stroke();
+   x.save();x.translate(r,r);x.rotate(a0+seg/2);x.fillStyle=txt;x.font=`700 ${fs}px system-ui,sans-serif`;x.textAlign="right";x.textBaseline="middle";x.fillText(short(L[i]),r-14,0);x.restore()}
+  x.beginPath();x.arc(r,r,r*.11,0,TAU);x.fillStyle=card;x.fill();
+  x.beginPath();x.moveTo(r-13,0);x.lineTo(r+13,0);x.lineTo(r,26);x.closePath();x.fillStyle=ink;x.fill();x.lineWidth=2;x.strokeStyle=card;x.stroke()};
+ const T=3000,t0=performance.now();let last=null;
+ const step=now=>{if(my!==whTok)return;const k=Math.min(1,(now-t0)/T),rot=fin*(1-Math.pow(1-k,4));paint(rot);
+  const s=Math.floor((rot+Math.PI/2)/seg);if(last!==null&&s!==last)party("tick");last=s;if(k<1)requestAnimationFrame(step)};
+ paint(0);requestAnimationFrame(step);
+ return new Promise(res=>setTimeout(()=>{if(my!==whTok)return res(false);paint(fin);setTimeout(()=>{if(my!==whTok)return res(false);whOn=false;res(true)},600)},T+50));
+}
+function burst(){if(calm())return;const e=["🎉","✨","🎊","⭐"];for(let i=0;i<22;i++){const s=document.createElement("span");s.className="cf";s.textContent=e[i%4];s.style.left=Math.random()*96+"vw";s.style.animationDelay=Math.random()*.4+"s";document.body.appendChild(s);setTimeout(()=>s.remove(),2400)}}
+const pq=x=>x.q==null?x.p:x.p+" × "+x.q;
+const dTot=()=>Object.values(S.dk).reduce((a,b)=>a+(+b||0),0);
+/* every drink goes through here, so the tally and the night summary agree */
+function drink(t,q){q=q==null?1:+q||1;const ts=Date.now();S.dk[t]=(S.dk[t]||0)+q;S.dl.push([ts,q,t]);if(S.dl.length>1000)S.dl.splice(0,S.dl.length-1000);if(!S.dks)S.dks=ts;return ts}
+function undrink(ts,t,q){q=q==null?1:+q||1;const i=S.dl.findIndex(x=>x[0]===ts&&x[2]===t);if(i>=0)S.dl.splice(i,1);S.dk[t]=(S.dk[t]||0)-q;if(S.dk[t]<=0)delete S.dk[t]}
+/* intensity scales drink amounts only */
+const iq=q=>Math.max(1,Math.round((q==null?1:+q||1)*(+S.set.int||1)));
+const iqn=q=>{const v=iq(q);return q==null&&v===1?null:v};
+const ord=p=>p+(p%100>10&&p%100<14?"th":["th","st","nd","rd"][p%10]||"th");
+const INT={"0.5":"Light ½","2":"Heavy ×2"};
+function hist(){
+ const dt=dTot(),L=LV();
+ $("#tl").textContent=`✓ ${S.t.p}   ✕ ${S.t.f}   ↷ ${S.t.k}   🔥 streak ${S.t.s}`+(dt?`   🍺 ${dt}`:"");
+ const ow=new Set(S.owe.map(x=>x.o)),I={pass:"✓",fail:"✕",skip:"↷"};
+ const ex=x=>(x.m?` <span class="mut">· 📣 ${esc(x.m)}</span>`:"")+(x.gm?` <span class="mut">· 🎲 ${x.gm==="win"?"dodged":"doubled"}</span>`:"")+(x.pl?` <span class="mut">· 🏁 ${ord(x.pl[0])}${x.pl[1]?" → 🍺"+x.pl[1]:""}</span>`:"");
+ $("#hl").innerHTML=S.h.map(x=>`<li>${I[x.r]||"✕"} ${esc(x.c)}${x.r==="fail"?` <span class="mut">→ ${esc(pq(x))}${x.d?" 🍺":""}${x.o&&ow.has(x.o)?" · to do":""}</span>`:x.r==="skip"?` <span class="mut">skipped${x.q?" · 🍺 "+esc(x.q):""}</span>`:""}${x.e?` <span class="mut">· ⚡ ${esc(x.e)}</span>`:""}${ex(x)}</li>`).join("")||'<li class="mut">Nothing yet.</li>';
+ $("#ow").hidden=!S.owe.length;$("#ows").textContent=`Punishments to do (${S.owe.length})`;
+ $("#owl").innerHTML=S.owe.map(x=>`<li><div class="top"><span class="t">${esc(pq(x))}<span class="sm">for “${esc(x.c)}”${x.g?" · "+esc(x.g):""}</span></span><button class="g" data-a="done" data-id="${esc(x.o)}">✓ Done</button></div></li>`).join("");
+ $("#dkd").hidden=!dt;
+ $("#dks").textContent=`🍺 Drink tally: ${dt}`+(S.dks?" since "+new Date(S.dks).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"");
+ $("#dkl").innerHTML=Object.entries(S.dk).sort((a,b)=>b[1]-a[1]).map(([t,v])=>`<li><div class="top"><span class="t">${esc(t)}</span><span class="cnt">× ${esc(v)}</span></div></li>`).join("");
+ const ks=[...GL.filter(g=>S.gs[g]),...Object.keys(S.gs).filter(g=>!GL.includes(g))].filter(g=>{const v=S.gs[g];return v&&v.p+v.f+v.k>0});
+ $("#gsl").innerHTML=ks.map(g=>{const v=S.gs[g],t=v.p+v.f,r=t?Math.round(v.p/t*100):0;
+  return `<li><div class="top"><span class="t">${esc(gname(g))}</span><span class="cnt">✓ ${v.p}  ✕ ${v.f}  ↷ ${v.k}${t?" · "+r+"% passed":""}</span></div><div class="bar" aria-hidden="true"><i style="width:${r}%"></i></div></li>`}).join("")||'<li class="mut">Play a round to see stats.</li>';
+ $("#hs").textContent=`${L.i} ${L.n}   ✓ ${S.t.p}   ✕ ${S.t.f}   🔥 ${S.t.s}`+(dt?`   🍺 ${dt}`:"")+(INT[S.set.int]?"   · "+INT[S.set.int]:"");
+}
+const val=(a,b)=>a===""||a==null?null:(b===""||b==null?n(a):R(a,b));
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const gname=g=>g||"General",gcnt=g=>n(S.cnt[g])||1;
+const gst=g=>S.gs[g||""]||(S.gs[g||""]={p:0,f:0,k:0});
+function groups(){
+ const pr=[...new Set(S.c.map(x=>x.g||""))],o=S.order.filter(g=>pr.includes(g));
+ pr.forEach(g=>{if(!o.includes(g))o.push(g)});return o;
+}
+/* every item gets a turn before any repeats, and never the same one twice in a row */
+function fromBag(pool,used,last){
+ const ids=new Set(pool.map(id));
+ for(let j=used.length-1;j>=0;j--)if(!ids.has(used[j]))used.splice(j,1);
+ let free=pool.filter(x=>!used.includes(id(x)));
+ if(!free.length){used.length=0;free=pool.filter(x=>id(x)!==last);if(!free.length)free=pool}
+ const c=pick(free);used.push(id(c));return c;
+}
+function cPool(){if(!S.set.seq)return S.c;const g=groups();return pg.gi>=g.length?[]:S.c.filter(x=>(x.g||"")===g[pg.gi])}
+function pickC(pool){if(!pool.length)return null;const c=fromBag(pool,S.set.seq?pg.used:bag,lastC);lastC=id(c);return c}
+function pPool(c){if(S.set.mix)return S.p;const m=S.p.filter(x=>(x.g||"")===(c.g||"")),gen=S.p.filter(x=>!x.g);return m.length?m:gen.length?gen:S.p}
+function pickEv(g){
+ let ch=n(S.set.ev);if(ch)ch=Math.min(100,ch+LV().ev);
+ if(!ch||Math.random()*100>=ch)return null;
+ const pool=S.e.filter(x=>(!x.g||x.g===g)&&evW(x)!=="mid");if(!pool.length)return null;
+ let f=pool.filter(x=>id(x)!==lastE);if(!f.length)f=pool;const e=pick(f);lastE=id(e);return e;
+}
+function adv(){const g=groups();if(pg.gi>=g.length)return;if(++pg.done>=gcnt(g[pg.gi])){pg.gi++;pg.done=0;pg.used=[]}}
+function restart(){pg={gi:0,done:0,used:[]};pas=null;clearInterval(iv);lock(false);cur=null;ph="idle";rn++;whTok++;whOn=false;draw()}
+function popPool(g){return S.e.filter(x=>(!x.g||x.g===g)&&evW(x)!=="roll")}
+
+/* drinking rules: the passive, then the rule cards. Keys 1-9 log drinking rules in order */
+function pasItem(){if(!pas||!pas.t||ph==="done")return null;const x=S.v.find(y=>y.t===pas.t&&(y.g||"")===pas.k)||S.v.find(y=>y.t===pas.t)||pas;return{t:pas.t,a:x.a||"",b:x.b||"",dr:isDr(x),pas:1}}
+function rulesL(){const p=pasItem();return[...(p?[p]:[]),...S.rules.map((r,i)=>({...r,dr:isDr(r),i}))]}
+const dRules=()=>rulesL().filter(r=>r.dr);
+const qtxt=r=>r.a===""||r.a==null?String(iq(null)):r.b===""||r.b==null||+r.b===+r.a?String(iq(r.a)):iq(Math.min(+r.a,+r.b))+"–"+iq(Math.max(+r.a,+r.b));
+function logRule(k){const r=dRules()[k-1];if(!r)return false;const q=iq(val(r.a,r.b));
+ withUndo(`🍺 ${q} for “${r.t}”`,()=>{drink(r.t,q)});party("clink");say("Drink "+q);return true}
+function addRule(e){if(!S.rules.some(r=>r.t===e.t)){S.rules.push({t:e.t,a:e.a||"",b:e.b||"",dr:isDr(e)});if(S.rules.length>12)S.rules.shift()}}
+
+/* race placement, on top of pass or fail */
+const plc=g=>S.place[g||""]||{};
+const plOn=g=>!!plc(g).on;
+const dnum=(v,d)=>v===""||v==null?d:n(v);
+const plN=g=>Math.min(30,Math.max(2,dnum(plc(g).n,12)));
+function placeD(g,p){const P=plc(g),N=plN(g),sf=Math.min(N-1,dnum(P.s,3)),mx=dnum(P.m,6);if(p<=sf||!mx)return 0;return iq(Math.ceil((p-sf)/(N-sf)*mx))}
+const pickOpen=()=>!!cur&&(ph==="pass"||ph==="fail")&&!gmb&&cur.pl==null&&plOn(cur.g);
+function pickPlace(p){
+ if(!pickOpen())return;const N=plN(cur.g);if(p&&(p<1||p>N))return toast("Pick a place from 1 to "+N);
+ const d=p?placeD(cur.g,p):0,r=ph;
+ withUndo(p?ord(p)+" place"+(d?": 🍺 "+d:": safe 🍀"):"Placement skipped",()=>{cur.pl=p;cur.pd=d;if(d)drink("Race placement",d);const h=S.h[0];if(p&&h&&h.c===cur.c&&h.r===r)h.pl=[p,d]},true);
+ if(p){party(d?"clink":"ding");say(ord(p)+" place. "+(d?"Drink "+d:"You're safe"))}
+}
+function digit(d){
+ if(pickOpen()){pbuf+=d;clearTimeout(pbt);const N=plN(cur.g);
+  const go=()=>{const x=+pbuf;pbuf="";clearTimeout(pbt);$("#plb").textContent="";if(x>=1)pickPlace(x)};
+  if(pbuf.length>=2||+pbuf*10>N)go();else{$("#plb").textContent=pbuf+"…";pbt=setTimeout(go,700)}
+  return true}
+ pbuf="";return d>=1&&logRule(d);
+}
+
+/* mid-race pop-ups */
+function firePop(){
+ const P=cur.pop;P.f=1;const pool=popPool(cur.g);if(!pool.length){saveRun();return}
+ let f=pool.filter(x=>id(x)!==lastE);if(!f.length)f=pool;const e=pick(f);lastE=id(e);
+ const eq=val(e.a,e.b),dr=isDr(e),x=EF[e.x]?e.x:"",pe={t:e.t,q:dr&&x!=="rule"?iqn(eq):eq==null?null:Math.max(1,eq),x,dr};
+ const r=Math.max(0,(end-Date.now())/1000);
+ if(x==="double"||x==="triple"){const m=x==="double"?2:3;cur.q=(cur.q==null?1:cur.q)*m;(cur.why=cur.why||[]).push(x==="double"?"doubled":"tripled")}
+ else if(x==="safe")cur.safe=true;
+ else if(x==="half")end=Date.now()+Math.max(1,r/2)*1000;
+ else if(x==="more")end=Date.now()+r*2*1000;
+ if(x==="rule")addRule(e);else if(dr)drink(e.t,pe.q);
+ P.e=pe;persist();draw();showPop(pe);party("horn");
+ say("Pop-up! "+spk(pe.t,pe.q)+(EF[x]?". "+EF[x]:"")+".");
+}
+function showPop(pe){const p=$("#popc");$("#popt").textContent=pe.t+(pe.q!=null?" × "+pe.q:"")+(pe.dr&&pe.x!=="rule"?" 🍺":"");$("#popx").textContent=EF[pe.x]||"";$("#popx").hidden=!EF[pe.x];
+ p.hidden=false;p.classList.remove("pop");void p.offsetWidth;p.classList.add("pop");clearTimeout(popT);popT=setTimeout(hidePop,8000)}
+function hidePop(){clearTimeout(popT);$("#popc").hidden=true}
+
+/* double or nothing */
+const canGamble=()=>!!cur&&ph==="fail"&&!cur.safe&&!cur.gm&&!gmb&&(cur.dr?!!cur.dt:!!(cur.o&&S.owe.some(x=>x.o===cur.o)));
+function gamble(){
+ if(!canGamble())return;gmb=1;const my=rn;draw();party("drum");
+ setTimeout(()=>{gmb=0;if(my!==rn||!cur||ph!=="fail"){draw();return}
+  const win=Math.random()<.5,q0=cur.q==null?1:cur.q,q2=q0*2;
+  withUndo(win?"🎲 Dodged it! No punishment":"🎲 Doubled: "+pq({...cur,q:q2}),()=>{
+   if(win){if(cur.dr)undrink(cur.dt,cur.p,q0);else S.owe=S.owe.filter(x=>x.o!==cur.o)}
+   else{if(cur.dr)drink(cur.p,q0);else{const o=S.owe.find(x=>x.o===cur.o);if(o)o.q=q2}cur.q=q2}
+   cur.gm=win?"win":"lose";const h=S.h[0];if(h&&h.c===cur.c&&h.r==="fail"){h.gm=cur.gm;if(!win)h.q=q2}
+  },true);
+  if(win){party("cheer");burst();say("Dodged it! No punishment.")}else{party("trombone");say("Doubled! "+spk(cur.p,cur.q)+".")}
+ },calm()?0:1200);
+}
+
+function rollPas(k){
+ let pool=S.v.filter(x=>(x.g||"")===k);
+ if(!pool.length&&k!=="")pool=S.v.filter(x=>!x.g);
+ const f=pool.filter(x=>!pas||x.t!==pas.t);
+ pas={k,t:pool.length?pick(f.length?f:pool).t:""};
+}
+function roll(){
+ if(!S.c.length||!S.p.length)return toast("Add at least one challenge and one punishment");
+ clearInterval(iv);lock(false);ac();rn++;whTok++;whOn=false;hidePop();pbuf="";clearTimeout(pbt);
+ const cp=cPool(),c=pickC(cp),s=S.set,L=LV(),why=[];
+ if(!c){cur=null;ph="done";draw();return}
+ const g=c.g||"";
+ if(!pas||pas.k!==g)rollPas(g);
+ const pp=pPool(c);let pf=pp.filter(x=>id(x)!==lastP);if(!pf.length)pf=pp;
+ const p=pick(pf);lastP=id(p);
+ let q=val(p.a,p.b);if(q==null)q=val(s.qA,s.qB);const pdr=isDr(p);if(pdr)q=iqn(q);
+ /* harder levels grow punishments that have an amount, and stack on a losing streak */
+ if(q!=null){
+  if(L.pm>1){q=Math.ceil(Math.max(1,q)*L.pm);why.push(L.n+" ×"+L.pm)}
+  const b=L.stk*n(S.t.l);if(b){q+=b;why.push(S.t.l+" fail"+(S.t.l>1?"s":"")+" in a row +"+b)}}
+ let u=c.u||"s",secs=val(c.tot,"");if(secs==null)secs=val(c.a,c.b);
+ if(secs==null){secs=val(s.tT,"");if(secs==null)secs=val(s.tA,s.tB);u=s.tU}
+ if(secs!=null){secs=Math.max(1,secs)*(u==="m"?60:1);if(L.tm<1)secs=Math.max(1,Math.ceil(secs*L.tm))}
+ const e=pickEv(g);let ev=null;
+ if(e){const eq=val(e.a,e.b),edr=isDr(e),x=EF[e.x]?e.x:"";ev={t:e.t,q:edr&&x!=="rule"?iqn(eq):eq==null?null:Math.max(1,eq),x,dr:edr};
+  if(x==="double"){q=(q==null?1:q)*2;why.push("doubled")}
+  if(x==="triple"){q=(q==null?1:q)*3;why.push("tripled")}
+  if(secs!=null&&x==="half")secs=Math.max(1,Math.ceil(secs/2));
+  if(secs!=null&&x==="more")secs*=2;
+  if(x==="rule")addRule(e);else if(ev.dr)drink(ev.t,ev.q);
+  persist()}
+ cur={c:c.t,g,p:p.t,q:q==null?null:Math.max(1,q),secs,dr:pdr,ev,safe:!!ev&&ev.x==="safe",why};
+ ph="ready";draw();spin(cp,pp);
+}
+function skip(){
+ if(!cur)return;const k=LV().skip?iq(LV().skip):0;
+ withUndo(k?"Skipped: 🍺 "+k+" for skipping":"Skipped",()=>{S.t.k++;gst(cur.g).k++;if(k)drink("Skip penalty",k);S.h.unshift({c:cur.c,r:"skip",q:k||null,e:cur.ev&&cur.ev.t,m:cur.pop&&cur.pop.e?cur.pop.e.t:undefined});S.h.length=Math.min(S.h.length,15)},true);
+ roll();
+}
+function finish(a){
+ const m=a==="pass"?"Passed ✓":cur.safe?"Failed, but it’s a free pass 🍀":cur.dr?"🍺 "+pq(cur)+" added to your tally":"Failed: "+pq(cur);
+ withUndo(m,()=>{
+  clearInterval(iv);lock(false);if(S.set.seq&&!cur.cnt){cur.cnt=1;adv()}
+  const G=gst(cur.g),hurt=a==="fail"&&!cur.safe;
+  if(a==="pass"){S.t.p++;S.t.s++;S.t.l=0;S.t.best=Math.max(S.t.best||0,S.t.s);G.p++}else{S.t.f++;S.t.s=0;S.t.l=n(S.t.l)+1;G.f++;S.cf[cur.c]=(S.cf[cur.c]||0)+1}
+  if(hurt){if(cur.dr)cur.dt=drink(cur.p,cur.q);else{cur.o=Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.owe.unshift({o:cur.o,c:cur.c,p:cur.p,q:cur.q,g:cur.g})}}
+  S.h.unshift({c:cur.c,r:a,p:a==="fail"&&cur.safe?"free pass":cur.p,q:a==="fail"&&cur.safe?null:cur.q,o:cur.o,d:hurt&&cur.dr?1:0,e:cur.ev&&cur.ev.t,m:cur.pop&&cur.pop.e?cur.pop.e.t:undefined});
+  S.h.length=Math.min(S.h.length,15);ph=a;
+ },true);
+ if(a==="pass"){burst();party("cheer");say("Passed!");return}
+ const msg=cur.safe?"Failed, but it's a free pass.":(cur.dr?"Drink up! ":"Your punishment: ")+spk(cur.p,cur.q)+".";
+ if(!cur.safe)party("trombone");
+ const pool=pPool({g:cur.g}),my=rn;
+ if(!cur.safe&&hid()&&useWheel(pool))wheel(pool.map(x=>x.t),cur.p).then(ok=>{if(ok&&my===rn){draw();say(msg)}});else say(msg);
+}
+function done(o){const e=S.owe.find(x=>x.o===o);if(e)withUndo("Done: "+pq(e),()=>{S.owe=S.owe.filter(x=>x.o!==o)})}
+function start(){ac();lock(true);lastS=0;end=Date.now()+cur.secs*1000;ph="run";
+ if(cur.pop==null){const ch=n(S.set.pop);cur.pop=ch&&popPool(cur.g).length&&Math.random()*100<ch?{at:Math.max(1,cur.secs*R(25,75)/100)}:0}
+ clearInterval(iv);iv=setInterval(tick,200);draw()}
+function tick(){const r=(end-Date.now())/1000;if(r<=0){clearInterval(iv);lock(false);ph="up";beep();draw();say("Time's up!");return}
+ if(cur&&cur.pop&&!cur.pop.f&&r<=cur.pop.at){firePop();return}
+ const s=Math.ceil(r);if(s<=5&&s!==lastS)blip(s<=1?880:660);lastS=s;
+ $("#tm").textContent=fmt(r);$("#tm").className=r<=10?"warn":""}
+function saveRun(){try{localStorage.setItem(RT,JSON.stringify(runS()))}catch(e){}}
+const PH=["idle","ready","run","pause","up","pass","fail","done"];
+function applyRun(r){
+ r=r||{};pg=r.pg&&Array.isArray(r.pg.used)?r.pg:{gi:0,done:0,used:[]};pas=r.pas||null;bag=Array.isArray(r.bag)?r.bag:[];
+ lastC=r.lastC||"";lastP=r.lastP||"";lastE=r.lastE||"";cur=r.cur||null;end=+r.end||0;left=+r.left||0;
+ ph=PH.includes(r.ph)&&(cur||r.ph==="idle"||r.ph==="done")?r.ph:"idle";
+ clearInterval(iv);if(ph==="run"){if(end<=Date.now())ph="up";else iv=setInterval(tick,200)}
+}
+function restoreRun(){try{const r=JSON.parse(localStorage.getItem(RT));if(r)applyRun(r)}catch(e){}}
+function rulesUI(){
+ const rl=rulesL(),pi=rl.find(r=>r.pas);let k=0;
+ $("#pa").hidden=!rl.length;
+ $("#pal").textContent=rl.length===1&&pi?"Passive rule"+(pas.k?" · "+pas.k:"")+" · lasts the whole race or match":"Rules"+(rl.some(r=>r.dr)?" · press a rule’s number to log a drink":"");
+ $("#pr").innerHTML=rl.map(r=>{const nk=r.dr&&k<9?++k:0,c=S.dk[r.t]||0;
+  return `<li><span class="num${nk?"":" o"}" aria-hidden="true">${nk||"•"}</span><span class="t"${r.pas?' id="pv"':""}>${esc(r.t)}<span class="sm">${r.pas?"Passive"+(pas.k?" · "+esc(pas.k):"")+" · this race or match":"Rule card · all night"}${c?" · 🍺 "+c+" tonight":""}</span></span>`+
+  (nk?`<button class="g" data-a="log" data-n="${nk}" title="Log a drink (key ${nk})" aria-label="Log a drink for rule ${nk}">🍺 +${esc(qtxt(r))}</button>`:"")+
+  (r.pas?"":`<button class="x" data-a="unrule" data-i="${r.i}" aria-label="Remove rule card">✕</button>`)+"</li>"}).join("");
+ $("#pab").hidden=!pi;$("#crb").hidden=!S.rules.length;
+}
+function draw(){
+ if(sp){clearInterval(sp);sp=0;const f=spF;spF=null;if(f)setTimeout(f)}
+ document.body.classList.toggle("big",!!S.set.big);
+ const c=cur,s=S.set,owed=!!(c&&c.o&&S.owe.some(x=>x.o===c.o)),ev=c&&c.ev,pe=c&&c.pop&&c.pop.e,se=pe||ev,L=LV(),lb=L.stk*n(S.t.l);
+ $("#arena").className="pl "+(ph==="up"?"flash":ph==="fail"&&!gmb?"shake":"");
+ $("#dif").textContent=L.i+" "+L.n+(lb?` · ${S.t.l} fail${S.t.l>1?"s":""} in a row`:"");$("#dif").classList.toggle("hot",!!lb);
+ $("#cb").hidden=false;
+ rulesUI();
+ $("#ev").hidden=!se||ph==="done";
+ if(se){$("#evl").textContent=(pe?"📣 Mid-race pop-up":"⚡ Random event")+(EF[se.x]?" · "+EF[se.x]:"");$("#evt").textContent=se.t+(se.q!=null?" × "+se.q:"")+(se.dr&&se.x!=="rule"?" 🍺":"")}
+ $("#ch").textContent=c?c.c:ph==="done"?"Every group is finished 🎉":"Hit roll to get a challenge";
+ $("#cl").textContent=c&&c.g?c.g+" challenge":"Your challenge";
+ const gs=groups(),gc=gs[pg.gi];
+ $("#prog").textContent=!S.set.seq||!gs.length?"":gc===undefined?"All groups complete":`Group ${pg.gi+1} of ${gs.length}: ${gname(gc)}, ${pg.done} of ${gcnt(gc)} done`;
+ $("#prog").hidden=!$("#prog").textContent;
+ let t="";
+ if(c)t=ph==="ready"?(c.secs?fmt(c.secs):"No time limit"):ph==="run"?fmt((end-Date.now())/1000):ph==="pause"?fmt(left)+" ⏸":ph==="up"?"Time’s up!":ph==="pass"?"Passed 🎉":"Failed 😬";
+ $("#tm").textContent=t;$("#tm").hidden=!c;$("#tm").className=ph==="run"&&end-Date.now()<=10000?"warn":ph==="pass"||ph==="fail"?"res":"";
+ $("#pb").hidden=!c||ph==="pass";
+ const why=c&&c.why?c.why.map(w=>" · "+w).join(""):ev&&ev.x==="double"?" · doubled":"";
+ $("#pl").textContent=gmb?"🎲 Double or nothing…":ph==="fail"?(c.gm==="win"?"Dodged it! 🍀":c.safe?"Free pass 🍀":(c.gm==="lose"?"Doubled! ":"")+(c.dr?"Drink up 🍺":owed?"Your punishment":"Punishment done ✓")):"If you fail"+why;
+ if(gmb)$("#pu").innerHTML='<span class="flip">🪙</span> Heads you dodge it, tails it doubles…';
+ else $("#pu").textContent=!c?"":c.safe?"🍀 Nothing! This round is a free pass":c.gm==="win"?"🍀 Nothing! You dodged "+pq(c):(ph==="fail"||!hid())?pq(c)+(c.dr?" 🍺":""):"🔒 Hidden until you fail";
+ $("#wh").hidden=!whOn||!c;$("#pu").hidden=whOn&&!!c;
+ const po=pickOpen();$("#plc").hidden=!po;
+ if(po){const N=plN(c.g);$("#plk").innerHTML=Array.from({length:N},(_,i)=>`<button class="g" data-a="place" data-n="${i+1}">${i+1}</button>`).join("")+'<button class="x" data-a="place" data-n="0">Skip</button>'}
+ const B=(a,l,k,x)=>`<button class="${k||""}" data-a="${a}"${x?` data-id="${esc(x)}"`:""}>${l}</button>`;
+ $("#btns").innerHTML=gmb?"":ph==="idle"?B("roll","🎲 Roll"):ph==="done"?B("restart","↺ Start again"):ph==="pass"?B("roll","🎲 Roll again"):
+  ph==="fail"?B("roll","🎲 Roll again")+(owed?B("done","✓ Punishment done","ok",c.o):"")+(canGamble()?B("gamble","🎲 Double or nothing","g"):""):
+  (ph==="ready"&&c.secs?B("start","▶ Start timer"):ph==="run"?B("pause","⏸ Pause","g")+B("add","+10s","g"):ph==="pause"?B("resume","▶ Resume"):"")+B("pass","✓ Passed","ok")+B("fail","✕ Failed","no")+B("skip","⏭ Skip"+(L.skip?" · 🍺 "+iq(L.skip):""),"g");
+ hist();saveRun();
+}
+/* end-of-night summary */
+const sumOpen=()=>!$("#sum").hidden;
+const hm=ms=>{const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60),r=m%60;return h?h+" h"+(r?" "+r+" min":""):m+" min"};
+const tm=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+function night(){
+ const dt=dTot(),dl=S.dl,t0=dl.length?dl[0][0]:S.dks,t1=dl.length?dl[dl.length-1][0]:Date.now(),span=t0?t1-t0:0;
+ let nem=null;for(const[c,v]of Object.entries(S.cf))if(v>0&&(!nem||v>nem[1]))nem=[c,v];
+ const hl=dt?`🍺 ${dt} drink${dt===1?"":"s"}`+(span>=60000?" in "+hm(span):" so far"):"No drinks logged yet 🍻";
+ return{dt,hl,nem,best:Math.max(S.t.best||0,S.t.s||0),dk:Object.entries(S.dk).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])};
+}
+function bins(){
+ const dl=S.dl;if(!dl.length)return null;
+ const a=dl[0][0],b=dl[dl.length-1][0];let w=15;while((b-a)/(w*60000)>47&&w<240)w*=2;
+ const W=w*60000;let st=Math.floor(a/W)*W;const cnt=Math.floor((b-st)/W)+1,pad=Math.max(0,8-cnt);st-=pad*W;
+ const v=Array(cnt+pad).fill(0);dl.forEach(([t,q])=>{const i=Math.floor((t-st)/W);if(v[i]!=null)v[i]+=+q||0});
+ return{w,st,W,v,per:w<60?`per ${w} minutes`:w===60?"per hour":`per ${w/60} hours`};
+}
+function sumHTML(){
+ const d=night(),B=bins(),T=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+ let h=`<p class="hl">${esc(d.hl)}</p><div class="tiles">${T(S.t.p,"✓ passed")+T(S.t.f,"✕ failed")+T(S.t.k,"↷ skipped")+T(d.best,"🔥 best streak")}</div>`;
+ if(d.nem)h+=`<p class="nem">😈 Nemesis: <b>${esc(d.nem[0])}</b> <span class="mut">(failed ×${d.nem[1]})</span></p>`;
+ if(B){const mx=Math.max(...B.v,1),lab=(v,i)=>{const a=B.st+i*B.W;return`${v} drink${v===1?"":"s"} · ${tm(a)}–${tm(a+B.W)}`};
+  h+=`<div class="lbl">Drinks ${B.per} · peak ${mx}</div><div class="cw" style="max-width:${B.v.length*26}px"><div class="cht">`+
+   B.v.map((v,i)=>`<div class="cc" tabindex="0" role="img" aria-label="${esc(lab(v,i))}"><i style="height:${(v/mx*100).toFixed(1)}%"></i></div>`).join("")+
+   `</div><div class="cax" aria-hidden="true"><span>${esc(tm(B.st))}</span><span>${esc(tm(B.st+B.v.length*B.W))}</span></div></div>`+
+   `<details><summary class="lbl">Show as a table</summary><table class="dtab"><tr><th>Time</th><th>Drinks</th></tr>${B.v.map((v,i)=>`<tr><td>${esc(tm(B.st+i*B.W))}–${esc(tm(B.st+(i+1)*B.W))}</td><td>${v}</td></tr>`).join("")}</table></details>`}
+ if(d.dk.length)h+=`<div class="lbl" style="margin-top:10px">Where the drinks came from</div><ul>${d.dk.map(([t,v])=>`<li><div class="top"><span class="t">${esc(t)}</span><span class="cnt">🍺 ${esc(v)}</span></div></li>`).join("")}</ul>`;
+ return h;
+}
+function sumText(){const d=night(),L=["Challenge roulette night: "+d.hl,`✓ ${S.t.p} passed · ✕ ${S.t.f} failed · ↷ ${S.t.k} skipped · 🔥 best streak ${d.best}`];
+ if(d.nem)L.push(`😈 Nemesis: ${d.nem[0]} (failed ×${d.nem[1]})`);if(d.dk.length)L.push("Drinks: "+d.dk.map(([t,v])=>t+" "+v).join(", "));return L.join("\n")}
+function showSum(on){const el=$("#sum");$("#tip").hidden=true;if(!on){el.hidden=true;return}
+ $("#sumb").innerHTML=sumHTML();el.hidden=false;el.querySelector(".sc").scrollTop=0;const b=el.querySelector("[data-a=sumx]");if(b)b.focus()}
+function newNight(){withUndo("New night: stats, drinks and rule cards reset",()=>{S.t={...T0};S.h=[];S.gs={};S.dk={};S.dks=0;S.dl=[];S.rules=[];S.cf={}});showSum(false)}
+function tipAt(cc){const t=$("#tip"),sc=cc.closest(".sc");if(!sc)return;t.textContent=cc.getAttribute("aria-label");t.hidden=false;
+ const r=cc.getBoundingClientRect(),i=cc.firstElementChild.getBoundingClientRect(),o=sc.getBoundingClientRect(),hw=t.offsetWidth/2;
+ t.style.left=Math.min(Math.max(r.left+r.width/2-o.left,hw+4),sc.clientWidth-hw-4)+"px";t.style.top=(Math.min(i.top,r.bottom)-o.top+sc.scrollTop-6)+"px"}
+document.addEventListener("pointerover",e=>{const c=e.target.closest&&e.target.closest(".cc");if(c)tipAt(c)});
+document.addEventListener("pointerout",e=>{const c=e.target.closest&&e.target.closest(".cc");if(c&&!c.contains(e.relatedTarget))$("#tip").hidden=true});
+document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classList.contains("cc"))tipAt(e.target)});
+document.addEventListener("focusout",e=>{if(e.target.classList&&e.target.classList.contains("cc"))$("#tip").hidden=true});
+function setBig(on){S.set.big=on;persist();if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});tabs("play")}
+function fsToggle(){
+ const no=()=>toast("Full screen isn’t allowed here. Try your browser’s own full screen (F11).");
+ try{if(document.fullscreenElement)return document.exitFullscreen();const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r)r.catch(no);else no()}catch(e){no()}
+}
+function lvUI(){const k=lvK();document.querySelectorAll("[data-lv]").forEach(b=>{const on=b.dataset.lv===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});$("#lvh").textContent=LV().d+" Changes start from your next roll."}
+function setLv(v,say){S.set.lv=v;persist();lvUI();draw();if(say){const L=LV();toast(L.i+" "+L.n+" from your next roll")}}
+
+/* games, folders and hotkeys */
+const SUB={c:["Challenges","Type or paste challenges, one per line","After a bar, add a time: Hold a plank | 30s, Puzzle | 20-40s. One time is a total, two make a random range, and a total beats a range. Blank uses the defaults. Tap an item’s text to edit it."],
+ p:["Punishments","Type or paste punishments, one per line","After a bar, add how many times: Drink | 2-4, Squats | 5-15. Blank uses the defaults. Tap an item’s text to edit it."],
+ v:["Passives","Type or paste passive rules, one per line","Rules that last the whole race or match, like “No items”. Tick 🍺 Drink for a drinking rule, like “Drink when a shell hits you | 1”: it gets a button on the Play tab, and keys 1 to 9 log a drink for it. Times is how much each time. Rules in General work for any game. Tap an item’s text to edit it."],
+ e:["Random events","Type or paste random events, one per line","Events from this game and from General can turn up on any roll. After a bar, add how many times, an effect and when: Waterfall | 1, Double trouble | double, Lucky break | safe, Drink on every crash | rule, Shell storm | 2 | mid. Effects: double (punishment × 2), triple (punishment × 3), safe (no punishment this round), half (half the time), extra (double the time), rule (a new rule card for the night). When: roll (the default), mid (a pop-up during the timer) or either. Tap an item’s text to edit it."]};
+function allG(){
+ const s=new Set(S.games);KS.forEach(k=>S[k].forEach(x=>{if(x.g)s.add(x.g)}));
+ const o=S.order.filter(g=>s.has(g));s.forEach(g=>{if(!o.includes(g))o.push(g)});return o;
+}
+function row(k,x,i){
+ const at=`data-k="${k}" data-i="${i}"`,fi=(f,pl)=>`<input class="n" type="number" min="0" inputmode="numeric" placeholder="${pl}" aria-label="${pl}" value="${esc(x[f]??"")}" ${at} data-f="${f}">`;
+ const nums=k==="p"||k==="e"||k==="v"?"Times "+fi("a","min")+" to "+fi("b","max"):k==="c"?"Total "+fi("tot","total")+" or range "+fi("a","min")+" to "+fi("b","max")+`<select ${at} data-f="u" aria-label="Unit"><option value="s"${x.u==="m"?"":" selected"}>sec</option><option value="m"${x.u==="m"?" selected":""}>min</option></select>`:"";
+ const efx=k==="e"?`<select ${at} data-f="x" aria-label="Effect">${[["","No effect"],...Object.entries(EF)].map(([v,l])=>`<option value="${v}"${(x.x||"")===v?" selected":""}>${l}</option>`).join("")}</select><select ${at} data-f="w" aria-label="When">${[["roll","On roll"],["mid","Mid-race"],["either","Either"]].map(([v,l])=>`<option value="${v}"${evW(x)===v?" selected":""}>${l}</option>`).join("")}</select>`:"";
+ const drk=k==="p"||k==="e"||k==="v"?`<label class="drk"><input type="checkbox" ${at} data-dr="1"${isDr(x)?" checked":""}>🍺 Drink</label>`:"";
+ const mv=GL.length>1?`<span>Game <select ${at} data-mv="1" aria-label="Move to game">${GL.map(g=>`<option value="${esc(g)}"${(x.g||"")===g?" selected":""}>${g?esc(g):"General"}</option>`).join("")}</select></span>`:"";
+ const f=nums+efx+drk+mv;
+ return `<li><div class="top"><textarea class="t" rows="1" ${at} data-ed="1" aria-label="Edit text">${esc(x.t)}</textarea><button class="x" data-x="rm" ${at} aria-label="Remove">✕</button></div>${f?`<div class="f">${f}</div>`:""}</li>`;
+}
+function sub(g,k){
+ const m=SUB[k],ix=S[k].map((x,i)=>(x.g||"")===g?i:-1).filter(i=>i>=0),key="g|"+g+"|"+k,o=Object.keys(V[k]||{});
+ return `<details data-o="${esc(key)}"${S.open[key]?" open":""}><summary class="${k}">${m[0]} (${ix.length})</summary><div class="in sf" data-k="${k}" data-g="${esc(g)}">
+ <textarea rows="3" placeholder="${m[1]}" aria-label="${m[1]}"></textarea><p class="hint">${m[2]}</p>
+ <div class="row"><button data-x="add" data-k="${k}">Add to list</button></div>
+ <ul>${ix.map(i=>row(k,S[k][i],i)).join("")||'<li class="mut">Nothing here yet.</li>'}</ul>
+ <div class="row sv"><select class="grow" aria-label="Saved lists">${o.length?o.map(n=>`<option>${esc(n)}</option>`).join(""):'<option value="">No saved lists yet</option>'}</select><button class="g" data-x="load" data-k="${k}">Load</button><button class="g" data-x="del" data-k="${k}">Delete</button></div>
+ <div class="row"><input class="grow" data-sn="1" placeholder="Name this list" maxlength="40"><button class="g" data-x="save" data-k="${k}">Save list</button></div></div></details>`;
+}
+function game(g,i){
+ const key="g|"+g,e=esc(g);
+ return `<details data-o="${esc(key)}"${S.open[key]?" open":""}><summary>${g?e:"General (no game)"}</summary><div class="in">`+
+ (g?`<div class="row"><input class="grow" data-gn="${e}" value="${e}" aria-label="Game name" maxlength="40"><button class="g" data-x="up" data-i="${i}" aria-label="Move up">↑</button><button class="g" data-x="dn" data-i="${i}" aria-label="Move down">↓</button></div>`:"")+
+ `<div class="f">Do <input class="n" type="number" min="1" inputmode="numeric" placeholder="1" aria-label="How many" value="${esc(S.cnt[g]??"")}" data-gc="${e}"> challenges from here before moving on</div>`+
+ (()=>{const P=plc(g),pi=(f,pl,l)=>`<span>${l} <input class="n" type="number" min="${f==="n"?2:0}" inputmode="numeric" placeholder="${pl}" aria-label="${l}" value="${esc(P[f]??"")}" data-pg="${e}" data-pl="${f}"></span>`;
+  return `<div class="f"><label class="drk"><input type="checkbox" data-pg="${e}" data-pl="on"${P.on?" checked":""}>🏁 Placement drinks</label>`+(P.on?`${pi("n","12","Racers")}${pi("s","3","Safe places")}${pi("m","6","Last place drinks")}</div><p class="hint">After each challenge, tap where you finished. Safe places drink nothing, then it rises to the last-place amount.</p>`:"</div>")})()+
+ KS.map(k=>sub(g,k)).join("")+
+ (g?`<div class="row"><button class="g" data-x="gdel" data-g="${e}">Delete this game</button></div>`:"")+`</div></details>`;
+}
+/* half-typed text in the add boxes survives a re-render */
+const DQ="#T .sf>textarea,#T [data-sn],#ng,#qt,#qn";
+const dk=e=>{if(e.id)return e.id;const s=e.closest(".sf");return s?s.dataset.k+"|"+s.dataset.g+"|"+(e.tagName==="TEXTAREA"?"t":"n"):""};
+function drafts(){const d={};document.querySelectorAll(DQ).forEach(e=>{if(e.value&&dk(e))d[dk(e)]=e.value});return d}
+function putDrafts(d){document.querySelectorAll(DQ).forEach(e=>{const k=dk(e);if(k&&d[k]!=null)e.value=d[k]})}
+function items(){
+ const d=drafts(),ag=allG();GL=[...ag,""];
+ $("#T").innerHTML=`<details data-o="root"${S.open.root?" open":""}><summary>Your games${ag.length?" ("+ag.length+")":""}</summary><div class="in"><div class="row"><input class="grow" id="ng" placeholder="New game name, like Mario Kart 8" maxlength="40"><button data-x="gadd">Add game</button></div>${ag.map(game).join("")}${game("",-1)}</div></details>`;
+ putDrafts(d);qaG();draw();
+}
+function renameG(a,b){
+ if(!b||b===a){items();return}
+ if(allG().includes(b)){toast("That game already exists");items();return}
+ KS.forEach(k=>S[k].forEach(x=>{if(x.g===a)x.g=b}));
+ S.games=S.games.map(x=>x===a?b:x);S.order=S.order.map(x=>x===a?b:x);
+ if(S.cnt[a]!==undefined){S.cnt[b]=S.cnt[a];delete S.cnt[a]}
+ if(S.gs[a]){S.gs[b]=S.gs[a];delete S.gs[a]}
+ if(S.place[a]){S.place[b]=S.place[a];delete S.place[a]}
+ Object.keys(S.open).forEach(k=>{if(k==="g|"+a||k.startsWith("g|"+a+"|")){S.open[k.replace("g|"+a,()=>"g|"+b)]=S.open[k];delete S.open[k]}});
+ if(qG===a)qG=b;
+ pas=null;pg={gi:0,done:0,used:[]};persist();items();
+}
+function editT(el){
+ const k=el.dataset.k,it=S[k]&&S[k][+el.dataset.i];if(!it)return;
+ const p=parse(el.value.replace(/\s*\n\s*/g," "),k);if(!p){el.value=it.t;return toast("An item needs some text")}
+ it.t=p.t;const num=k==="c"?p.tot||p.a:k==="p"||k==="e"||k==="v"?p.a:"";
+ if(num){const{g,t,x,w,...r}=p;Object.assign(it,r)}
+ if(p.x)it.x=p.x;if(p.w)it.w=p.w;
+ persist();if(num||p.x||p.w)items();else el.value=it.t;toast("Saved");
+}
+
+/* quick add and starter packs: one box for any game and any list */
+const NEW="\u0001";
+let qk="c",qG=null;
+const TN={c:["challenge","challenges"],p:["punishment","punishments"],v:["passive rule","passive rules"],e:["event","events"]};
+const PK={
+ any:{i:"🎮",n:"Any game",t:`Challenges:
+Get through the next 2 minutes without dying | 2m
+Beat the next fight without healing | 3m
+Play the next part one-handed | 2m
+Play with your hands crossed | 2m
+Play without the map or minimap | 3m
+Beat the next section on your first try | 4m
+Hold the controller upside down | 90s
+Don't stand still for a single second | 2m
+Punishments:
+Take sips | 2-4
+Drink once for every death this round
+Chug for 5 seconds
+Take a shot
+Finish your drink
+Passives:
+Drink every time you die
+Drink every time you swear
+Drink with your wrong hand only
+No pausing
+Events:
+Bottoms up, drink | 3 | either
+Double trouble | double
+Triple threat | triple
+Hurry up | half | either
+Lucky break | safe
+New rule: drink every time you die | rule`},
+ racing:{i:"🏎️",n:"Racing",t:`Challenges:
+Win the next race | 4m
+Finish in the top 3 | 4m
+Win without using any items | 4m
+Finish a race without hitting a wall | 4m
+Lead a full lap | 3m
+Overtake 5 racers in one lap | 2m
+Win with the slowest vehicle you can pick | 4m
+Finish the race driving one-handed | 4m
+Punishments:
+Take sips | 2-5
+Drink once for every place below 1st
+Chug for 5 seconds
+Take a shot
+Finish your drink
+Passives:
+Drink every time you fall off the track
+Drink every time someone passes you
+No drifting
+Hardest difficulty only
+Events:
+Pit stop, drink | 2 | either
+Photo finish | double
+Final lap | triple
+Blown tyre | half | either
+Clean lap | safe
+New rule: drink every time an item hits you | rule`},
+ shooter:{i:"🎯",n:"Shooter",t:`Challenges:
+Get 3 kills without dying | 3m
+Get a headshot | 2m
+Get a melee kill | 3m
+Get a double kill | 4m
+Win a round using only your sidearm | 5m
+Finish the round with more kills than deaths | 6m
+Survive in the top half of the round | 5m
+Win a fight while crouching the whole time | 3m
+Punishments:
+Take sips | 3-5
+Drink once for every death this round
+Chug for 5 seconds
+Take a shot
+Finish your drink
+Passives:
+Drink every time you die
+Drink every time you reload
+No aiming down sights
+Sidearm only
+Events:
+Killstreak, drink | 2 | either
+Sharpshooter | double
+Last one standing | triple
+Ambush | half | either
+Respawn shield | safe
+New rule: drink every time you reload | rule`},
+ platformer:{i:"🧗",n:"Platformer and adventure",t:`Challenges:
+Finish the level without dying | 5m
+Beat the next boss without taking damage | 6m
+Collect every coin in the next area | 4m
+Reach the next checkpoint | 60-90s
+Finish the level without power-ups | 5m
+Find a secret | 5m
+Get through the next section without stopping | 2m
+Beat the next section one-handed | 3m
+Punishments:
+Take sips | 2-5
+Drink once for every life you lost
+Chug for 5 seconds
+Take a shot
+Finish your drink
+Passives:
+Drink every time you die
+Drink every time you take damage
+No running
+No healing items
+Events:
+Bottomless pit, drink | 2 | either
+Boss rush | double
+Hard mode | triple
+Speedrun | half | either
+Checkpoint | safe
+New rule: drink every time you fall | rule`},
+ fighting:{i:"🥊",n:"Fighting",t:`Challenges:
+Win the next round | 2m
+Win a match without blocking | 4m
+Land a 5-hit combo | 2m
+Win with a random character | 4m
+Win a round without jumping | 2m
+Win a round without taking damage | 3m
+Win using only one attack button | 3m
+Come back from behind to win a round | 4m
+Punishments:
+Take sips | 3-6
+Drink once for every round you lost
+Chug for 5 seconds
+Take a shot
+Finish your drink
+Passives:
+Drink every time you get knocked down
+Drink every time you lose a round
+No special moves
+Random character every match
+Events:
+Knockout, drink | 2 | either
+Final round | double
+Perfect | triple
+Sudden death | half | either
+Rematch | safe
+New rule: drink every time you get thrown | rule`},
+ sports:{i:"⚽",n:"Sports",t:`Challenges:
+Score first | 4m
+Win the match | 10m
+Score from long range | 5m
+Don't concede | 5m
+Score with your weakest player | 6m
+Complete 10 passes in a row | 2m
+Go ahead by 2 | 8m
+Go 5 minutes without a foul | 5m
+Punishments:
+Take sips | 2-5
+Drink once for every point the other side scored
+Chug for 5 seconds
+Take a shot
+Finish your drink
+Passives:
+Drink every time the other side scores
+Drink every time you foul
+No sprinting
+Hardest difficulty only
+Events:
+Red card, drink | 2 | either
+Penalty shootout | double
+Derby day | triple
+Extra time | extra | either
+Saved by the replay | safe
+New rule: drink every time the other team scores | rule`}};
+/* a line like "Punishments:" switches list */
+function thk(s){const m=s.match(/^(challenges?|punishments?|passives?|passive rules?|rules?|(?:random )?events?)\s*:$/i);if(!m)return"";const w=m[1].toLowerCase();return w[0]==="c"?"c":w.startsWith("pu")?"p":w.includes("event")?"e":"v"}
+/* a line like "# Mario Kart" switches game */
+function addLines(txt,g0,k0){
+ let g=g0,k=k0;const r={n:0,sk:0,ct:{},gs:[]},seen={};
+ txt.split("\n").forEach(l=>{
+  const s=l.trim();if(!s)return;
+  const h=s.match(/^#+\s*(.*)$/);if(h){const m=h[1].trim().slice(0,40);g=/^general$/i.test(m)?"":m;return}
+  const tk=thk(s);if(tk){k=tk;return}
+  const y=parse(s,k);if(!y)return;
+  const key=k+"\n"+g,low=y.t.toLowerCase();
+  if(!seen[key])seen[key]=new Set(S[k].filter(x=>(x.g||"")===g).map(x=>x.t.toLowerCase()));
+  if(seen[key].has(low)){r.sk++;return}
+  seen[key].add(low);y.g=g;S[k].push(y);r.n++;r.ct[k]=(r.ct[k]||0)+1;if(!r.gs.includes(g))r.gs.push(g);
+ });
+ r.gs.forEach(x=>{if(x&&!S.games.includes(x))S.games.push(x)});
+ return r;
+}
+function addMsg(r){
+ const ps=KS.filter(k=>r.ct[k]).map(k=>r.ct[k]+" "+TN[k][r.ct[k]>1?1:0]);
+ return (ps.length>1?ps.slice(0,-1).join(", ")+" and "+ps[ps.length-1]:ps[0])+(r.gs.length>1?" across "+r.gs.length+" games":" to "+gname(r.gs[0]))+(r.sk?". Skipped "+r.sk+" already there":"");
+}
+function qaG(){
+ const sel=$("#qg"),gs=allG();
+ let v=qG;if(v==null)v=cur&&cur.g&&gs.includes(cur.g)?cur.g:gs[0]||"";
+ if(v!==NEW&&v&&!gs.includes(v))v="";
+ sel.innerHTML=gs.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("")+`<option value="">General (every game)</option><option value="${NEW}">＋ New game…</option>`;
+ sel.value=v;$("#qnr").hidden=v!==NEW;
+}
+function qaK(){
+ document.querySelectorAll("[data-q]").forEach(b=>{const on=b.dataset.q===qk;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+ $("#qt").placeholder=SUB[qk][1];
+ $("#qh").textContent=SUB[qk][2].replace(" Tap an item’s text to edit it.","")+" To fill several games in one go, start a line with # and a game name to switch game, and a line like Punishments: to switch list.";
+}
+function qAdd(pk){
+ const sel=$("#qg"),nw=sel.value===NEW,ta=$("#qt");
+ let g=nw?$("#qn").value.trim().slice(0,40):sel.value;
+ if(nw&&!g){if(!pk){$("#qn").focus();return toast("Name the new game first")}g=pk.n}
+ const txt=pk?pk.t:ta.value;
+ if(!txt.trim()){ta.focus();return toast("Type at least one line first")}
+ const snap=JSON.stringify({S,V}),r=addLines(txt,g,qk);
+ if(!r.n)return toast(pk?"That pack is already in "+gname(g):r.sk?"Those are all in the list already":"Type at least one line first");
+ if(!pk)ta.value="";if(nw){qG=g;$("#qn").value=""}
+ persist();items();toast((pk?"Added the "+pk.n+" pack: ":"Added ")+addMsg(r),undoTo(snap));
+}
+
+const HK=[["roll","Roll or start timer"],["pass","Passed"],["fail","Failed"],["skip","Skip challenge"],["done","Punishment done"],["gamble","Double or nothing"],["undo","Undo"],["big","Big screen on or off"],["sum","Night summary"],["pause","Pause or resume"],["more","Add 10 seconds"],["pas","New passive rule"]];
+const SEL={roll:"[data-a=roll],[data-a=start],[data-a=restart]",pass:"[data-a=pass]",fail:"[data-a=fail]",skip:"[data-a=skip]",done:"[data-a=done]",gamble:"[data-a=gamble]",undo:"#undo",big:"[data-a=big]",sum:"[data-a=sum]",pause:"[data-a=pause],[data-a=resume]",more:"[data-a=add]",pas:"#pa:not([hidden]) #pab:not([hidden])"};
+function hot(a){const b=SEL[a]&&$(SEL[a]);if(b){b.click();return true}return false}
+const kn=k=>!k?"Not set":k===" "?"Space":k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1);
+function hk(){$("#kh").textContent="Keys: "+(HK.filter(([a])=>S.keys[a]).map(([a,l])=>kn(S.keys[a])+" = "+l.toLowerCase()).join(" · ")||"none set")+" · 1–9 = log a drinking rule, or pick your place after a race. Change them in Setup.";$("#hkl").innerHTML=HK.map(([a,l])=>`<div class="row"><span class="grow">${l}</span><button class="g" data-hk="${a}">${bind===a?"Press a key…":kn(S.keys[a])}</button></div>`).join("");syncG()}
+
+/* global hotkeys, in the desktop app */
+let DT=null,GS="",gseq=0,gmsg="",gtry=0;
+const AK={" ":"Space","+":"Plus",arrowup:"Up",arrowdown:"Down",arrowleft:"Left",arrowright:"Right",enter:"Enter",home:"Home",end:"End",pageup:"PageUp",pagedown:"PageDown"};
+const acc=k=>!k?"":AK[k]||(/^[a-z0-9]$/.test(k)?k.toUpperCase():/^f([1-9]|1\d|2[0-4])$/.test(k)?k.toUpperCase():/^[-=,./;'`[\]\\]$/.test(k)?k:"");
+const accN=c=>c.replace("Control","Ctrl");
+function syncG(){if(GS==="granted")regAll()}
+async function regAll(){
+ const G=DT&&DT.globalShortcut;if(!G)return;const my=++gseq;
+ try{await G.unregisterAll()}catch(e){}
+ if(my!==gseq)return;
+ if(!S.set.gm){gmsg="Global hotkeys are off. Pick a modifier above to turn them on.";return gui()}
+ const on=[],bad=[];
+ for(const [a,l] of HK){const k=acc(S.keys[a]);if(!k)continue;const c=S.set.gm+"+"+k;
+  try{if(await G.register(c,()=>hot(a)))on.push(accN(c)+" = "+l.toLowerCase());else bad.push(accN(c))}
+  catch(e){if(/^EPERM/.test(String(e&&e.message||e))){try{GS=await DT.permissions.state("shortcuts")}catch(_){GS="denied"}if(GS==="granted")GS="denied";return gui()}bad.push(accN(c))}
+  if(my!==gseq)return}
+ const used=new Set(Object.values(S.keys)),dg=[];
+ for(let d=0;d<=9;d++){const k=String(d);if(used.has(k))continue;const c=S.set.gm+"+"+k;
+  try{if(await G.register(c,()=>digit(d)))dg.push(d);else bad.push(accN(c))}catch(e){bad.push(accN(c))}
+  if(my!==gseq)return}
+ if(dg.length)on.push(accN(S.set.gm)+"+"+(dg.length===10?"0–9":dg.join(","))+" = log a drinking rule or pick your place");
+ GS="granted";
+ gmsg=(on.length?"On: "+on.join(" · ")+".":"No keys to use: set some hotkeys above.")+(bad.length?" Couldn’t use "+bad.join(", ")+": another app may already have it.":"");
+ gui();
+}
+async function gui(){
+ const el=$("#gx");if(!el)return;
+ const B=(x,l)=>`<button class="g" data-x="${x}">${l}</button>`,P=t=>`<p class="hint">${esc(t)}</p>`;
+ if(DT&&DT.globalShortcut){
+  el.innerHTML=GS==="granted"?P(gmsg||"Global hotkeys are on."):GS==="denied"?P("Global hotkeys are blocked for this app.")+`<div class="row">${B("gperm","Open permissions")}</div>`:
+   GS==="unavailable"?P("Global hotkeys aren’t available right now."):P("Turn these on so your keys work while your game has focus.")+`<div class="row">${B("gon","Turn on global hotkeys")}</div>`;
+  return}
+ let st="unavailable";try{if(DT&&DT.install)st=await DT.install.state()}catch(e){}
+ el.innerHTML=st==="available"?P("Global hotkeys need this page installed as a desktop app.")+`<div class="row">${B("ginst","Install desktop app")}</div>`:
+  st==="installed"?P("The desktop app is installed. Open it, then turn on global hotkeys there.")+(DT.install.open?`<div class="row">${B("gopen","Open desktop app")}</div>`:""):
+  P(INAPP?"Global hotkeys only work in the desktop app. Open this artifact in the Claude desktop app and choose Install as app.":"Global hotkeys only work in the Claude desktop app version of this game. Your keys above still work while this window is in front.");
+}
+function icon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+ x.fillStyle="#3446d1";x.beginPath();x.roundRect(0,0,256,256,56);x.fill();
+ x.fillStyle="#fff";x.beginPath();x.roundRect(52,52,152,152,30);x.fill();
+ x.fillStyle="#d12e66";[[90,90],[166,90],[128,128],[90,166],[166,166]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,15,0,7);x.fill()});
+ return c.toDataURL("image/png")}
+async function gInit(){
+ try{if(window.claude&&typeof window.claude.use==="function")DT=await window.claude.use("desktop")}catch(e){DT=null}
+ if(DT&&DT.app&&DT.app.dock)try{DT.app.dock.setIcon(icon()).catch(()=>{})}catch(e){}
+ if(DT&&DT.globalShortcut){
+  try{GS=await DT.permissions.state("shortcuts")}catch(e){GS="unavailable"}
+  if(GS==="granted")return regAll();
+  if(GS==="unavailable"&&++gtry<6)setTimeout(gInit,5000);
+ }
+ gui();
+}
+document.addEventListener("toggle",e=>{const o=e.target.dataset&&e.target.dataset.o;if(o&&e.target.open!==!!S.open[o]){if(e.target.open)S.open[o]=1;else delete S.open[o];persist()}},true);
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset||{};
+ if(t.id==="qg"){qG=t.value;$("#qnr").hidden=qG!==NEW;if(qG===NEW)$("#qn").focus()}
+ else if("gn" in d)renameG(d.gn,t.value.trim());
+ else if(d.ed)editT(t);
+ else if(d.dr){const it=S[d.k]&&S[d.k][+d.i];if(it){it.dr=t.checked;persist()}}
+ else if(d.mv){const x=S[d.k][+d.i],g=t.value;if(x)withUndo("Moved “"+x.t+"” to "+gname(g),()=>{x.g=g})}
+});
+const EK=s=>/^(double time|extra( time)?|more time)$/i.test(s)?"more":/^(double|x2|2x|double punishment)$/i.test(s)?"double":/^(triple|x3|3x|triple punishment)$/i.test(s)?"triple":/^(safe|free|free pass|no punishment)$/i.test(s)?"safe":/^half( time)?$/i.test(s)?"half":/^(rule|new rule|rule card)$/i.test(s)?"rule":"";
+const EW=s=>/^mid([- ]?race)?$/i.test(s)?"mid":/^(either|any)$/i.test(s)?"either":/^(on )?roll$/i.test(s)?"roll":"";
+function parse(l,k){
+ const ps=l.split("|").map(s=>s.trim()),t=ps.shift();
+ if(!t)return null;
+ let a="",b="",u="s",g="",x="",w="";
+ ps.forEach(s=>{const ef=k==="e"&&EK(s);if(ef){x=ef;return}const ww=k==="e"&&EW(s);if(ww){w=ww;return}
+  const m=s.match(/^(\d+)(?:\s*(?:-|–|to)\s*(\d+))?\s*(s|sec|secs|seconds?|m|mins?|minutes?)?$/i);
+  if(m){a=m[1];b=m[2]||"";if(m[3]&&/^m/i.test(m[3]))u="m"}else if(s)g=s});
+ if(k==="p"||k==="v")return{t,a,b,g};if(k==="e")return{t,a,b,g,x,w};return b?{t,a,b,u,g,tot:""}:{t,a:"",b:"",u,g,tot:a};
+}
+function act(x,k,i,el){
+ const c=el&&el.closest(".sf"),g=c?c.dataset.g:"";
+ if(x==="add"){
+  const ta=c.querySelector(":scope>textarea"),have=new Set(S[k].filter(y=>(y.g||"")===g).map(y=>y.t.toLowerCase())),r=[];let sk=0;
+  ta.value.split("\n").map(l=>parse(l,k)).filter(Boolean).forEach(y=>{const l=y.t.toLowerCase();if(have.has(l)){sk++;return}have.add(l);y.g=g;r.push(y)});
+  if(!r.length)return toast(sk?"Those are all in the list already":"Type at least one line first");
+  S[k].push(...r);ta.value="";persist();items();toast("Added "+r.length+(sk?", skipped "+sk+" already in the list":""))}
+ else if(x==="qadd")qAdd();
+ else if(x==="qpack"){const pk=PK[$("#qs").value];if(!pk)return toast("Pick a starter pack first");qAdd(pk)}
+ else if(x==="rm"){const y=S[k][+i];if(y)withUndo("Removed “"+y.t+"”",()=>S[k].splice(+i,1))}
+ else if(x==="save"){const e=c.querySelector("[data-sn]"),m=e.value.trim();if(!m)return toast("Give the list a name first");V[k]=V[k]||{};V[k][m]=JSON.parse(JSON.stringify(S[k].filter(y=>(y.g||"")===g).map(y=>({...y,g:""}))));e.value="";persist();items();toast("Saved “"+m+"”")}
+ else if(x==="load"){const m=c.querySelector(".sv select").value;if(!V[k]||!V[k][m])return;const v=JSON.parse(JSON.stringify(V[k][m])),a=Array.isArray(v)?v:v.items||[];withUndo("Loaded “"+m+"”",()=>{S[k]=S[k].filter(y=>(y.g||"")!==g).concat(a.map(y=>({...y,g:y.g||g})));pg={gi:0,done:0,used:[]};pas=null})}
+ else if(x==="del"){const m=c.querySelector(".sv select").value;if(!V[k]||!V[k][m])return;withUndo("Deleted “"+m+"”",()=>{delete V[k][m]})}
+ else if(x==="gadd"){const e=$("#ng"),m=e.value.trim();if(!m)return toast("Type a game name first");if(allG().includes(m))return toast("That game already exists");S.games.push(m);S.open.root=1;S.open["g|"+m]=1;e.value="";persist();items()}
+ else if(x==="gdel"){const nm=el.dataset.g;clearTimeout(delH);if(delT!==nm){delT=nm;el.textContent="Tap again to delete";delH=setTimeout(()=>{delT=null;items()},3000);return}
+  delT=null;withUndo("Deleted “"+nm+"”",()=>{KS.forEach(j=>{S[j]=S[j].filter(y=>y.g!==nm)});S.games=S.games.filter(y=>y!==nm);S.order=S.order.filter(y=>y!==nm);delete S.cnt[nm];delete S.place[nm];pg={gi:0,done:0,used:[]};pas=null})}
+ else if(x==="up"||x==="dn"){const g2=allG(),j=+i,d=x==="up"?-1:1;if(j+d<0||j+d>=g2.length)return;[g2[j],g2[j+d]]=[g2[j+d],g2[j]];S.order=g2;persist();items()}
+ else if(x==="exp"){const e=$("#bx");e.value=JSON.stringify({S,V});e.select();try{navigator.clipboard.writeText(e.value).then(()=>toast("Copied")).catch(()=>toast("Select the text and copy it"))}catch(er){toast("Select the text and copy it")}}
+ else if(x==="imp"){let d;try{d=JSON.parse($("#bx").value);if(!d||!d.S)throw 0}catch(er){return toast("That doesn’t look like a backup")}
+  withUndo("Imported",()=>{S=norm(d.S);V={c:{},p:{},v:{},e:{},...(d.V||{})}});fill();hk();restart()}
+ else if(x==="restart"){restart();toast("Sequence restarted")}
+ else if(x==="hkreset"){S.keys={...DK};persist();hk()}
+ else if(x==="gon"){if(!S.set.gm){S.set.gm="Control+Shift";persist();fill()}regAll()}
+ else if(x==="gperm"&&DT)DT.permissions.manage().then(async()=>{GS=await DT.permissions.state("shortcuts");if(GS==="granted")regAll();else gui()}).catch(()=>toast("Couldn’t open permissions"));
+ else if(x==="ginst"&&DT)DT.install.request().then(r=>{if(r==="installed")toast("Installing. Open the new app, then turn on global hotkeys in its Setup tab.");gui()}).catch(()=>toast("Couldn’t install from here"));
+ else if(x==="gopen"&&DT&&DT.install.open)DT.install.open().catch(()=>toast("Couldn’t open the app"));
+}
+
+/* the installable app: offline files and an Install button (not inside Claude) */
+const INAPP=!!(window.claude&&typeof window.claude.use==="function");
+const WEB=!INAPP&&/^https?:$/.test(location.protocol);
+let bip=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();bip=e;const b=$("#inst");if(b)b.hidden=false});
+addEventListener("appinstalled",()=>{bip=null;const b=$("#inst");if(b)b.hidden=true;toast("Installed 🎉 Open it from your apps or home screen")});
+function instApp(){
+ if(!bip)return toast("Use your browser’s menu: Install app, or Add to Home screen");
+ const p=bip;bip=null;$("#inst").hidden=true;p.prompt();Promise.resolve(p.userChoice).catch(()=>{});
+}
+if(WEB&&"serviceWorker" in navigator)addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+
+/* link devices: the same lists on PC and phone, device to device with a code. A free public
+   PeerJS server only introduces the two devices; the lists then go straight between them */
+const LK="crp2link",PJ="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js",PFX="chroulette-v1-",LA="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const SYNCSET=["tT","tA","tB","tU","qA","qB","hide","ev","pop","int","wheel","lv","seq","mix"];
+let LN={code:"",role:"",ts:0},peer=null,conns=[],lnSt="off",lnSig="",lnApp=false,lnT=0,lnRT=0,pjP=null;
+try{LN={...LN,...JSON.parse(localStorage.getItem(LK)||"{}")}}catch(e){}
+const lnSave=()=>{try{localStorage.setItem(LK,JSON.stringify(LN))}catch(e){}};
+const lnOk=()=>WEB&&"RTCPeerConnection" in window;
+function lists(){const set={};SYNCSET.forEach(k=>{if(k in S.set)set[k]=S.set[k]});return{c:S.c,p:S.p,v:S.v,e:S.e,games:S.games,order:S.order,cnt:S.cnt,place:S.place,set,V}}
+/* every save checks whether the lists changed, and sends them if so */
+function lnTouch(){
+ if(!lnOk())return;
+ const sig=JSON.stringify(lists());if(sig===lnSig)return;
+ const first=!lnSig;lnSig=sig;if(first||lnApp)return;
+ LN.ts=Date.now();lnSave();clearTimeout(lnT);lnT=setTimeout(()=>lnSend(),400);
+}
+function lnSend(to){const m={k:"set",ts:LN.ts,L:lists()};(to?[to]:conns).forEach(c=>{try{if(c.open)c.send(m)}catch(e){}})}
+/* what arrives from the other device is checked before use */
+const arrO=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==="object"&&typeof x.t==="string"):[];
+const objO=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
+const strA=a=>Array.isArray(a)?a.filter(x=>typeof x==="string"):[];
+function lnClean(L){L=objO(L);const o={games:strA(L.games),order:strA(L.order),cnt:objO(L.cnt),place:objO(L.place),set:objO(L.set),V:objO(L.V)};KS.forEach(k=>o[k]=arrO(L[k]));return o}
+/* first link: keep everything from both devices, the newer one winning where they clash */
+function lnMerge(A,at,B,bt){
+ const[N,O]=bt>at?[B,A]:[A,B],o={},key=x=>(x.g||"")+"\n"+String(x.t).toLowerCase();
+ KS.forEach(k=>{const s=new Set(N[k].map(key));o[k]=[...N[k],...O[k].filter(x=>!s.has(key(x)))]});
+ o.games=[...new Set([...N.games,...O.games])];o.order=[...new Set([...N.order,...O.order])];
+ o.cnt={...O.cnt,...N.cnt};o.place={...O.place,...N.place};o.set={...O.set,...N.set};o.V={};
+ KS.forEach(k=>o.V[k]={...objO(O.V[k]),...objO(N.V[k])});
+ return o;
+}
+function lnApply(L,ts){
+ const before=JSON.stringify(lists());lnApp=true;
+ try{KS.forEach(k=>S[k]=L[k]);S.games=L.games;S.order=L.order;S.cnt=L.cnt;S.place=L.place;
+  SYNCSET.forEach(k=>{if(k in L.set)S.set[k]=L.set[k]});V={c:{},p:{},v:{},e:{},...L.V};
+  LN.ts=ts;lnSave();persist();fill();items()}finally{lnApp=false}
+ if(JSON.stringify(lists())!==before)toast("🔗 Lists updated from your other device");
+}
+function lnRecv(c,m){
+ if(!m||typeof m!=="object")return;
+ if(m.k==="hello"&&LN.role==="host"){const M=lnMerge(lnClean(lists()),LN.ts||0,lnClean(m.L),+m.ts||0);lnApply(M,Date.now());lnSend()}
+ else if(m.k==="set"){const ts=+m.ts||0;
+  if(ts>=(LN.ts||0)){lnApply(lnClean(m.L),ts);if(LN.role==="host")conns.forEach(x=>{if(x!==c)lnSend(x)})}
+  else lnSend(c)}
+}
+function lnLoad(){return pjP||(pjP=new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement("script");s.src=PJ;s.crossOrigin="anonymous";
+ s.onload=()=>window.Peer?res():rej();s.onerror=()=>{pjP=null;s.remove();rej()};document.head.appendChild(s)}))}
+function lnStop(){clearTimeout(lnRT);conns.forEach(c=>{try{c.close()}catch(e){}});conns=[];if(peer){const p=peer;peer=null;try{p.destroy()}catch(e){}}}
+async function lnStart(){
+ lnStop();if(!LN.role||!lnOk())return lnUI();
+ lnSt="conn";lnUI();
+ try{await lnLoad()}catch(e){lnSt="neterr";lnUI();return lnLater(15000)}
+ if(!LN.role||peer)return;
+ const p=peer=new window.Peer(LN.role==="host"?PFX+LN.code:undefined,{debug:0});
+ p.on("open",()=>{if(p!==peer)return;if(LN.role==="host"){lnSt=conns.length?"on":"wait";lnUI()}else lnDial()});
+ p.on("connection",c=>{if(p===peer&&LN.role==="host")lnWire(c)});
+ p.on("disconnected",()=>{if(p===peer&&!p.destroyed)setTimeout(()=>{try{if(p===peer&&!p.destroyed)p.reconnect()}catch(e){}},2000)});
+ p.on("error",e=>{if(p!==peer)return;const t=e&&e.type;
+  if(t==="peer-unavailable"){if(!conns.length){lnSt="nohost";lnUI()}lnLater(8000)}
+  else if(t==="unavailable-id"){lnSt="conn";lnUI();lnStop();lnLater(5000)}
+  else{if(!conns.length){lnSt="neterr";lnUI()}lnStop();lnLater(10000)}});
+}
+function lnDial(){if(!peer||!peer.open||conns.length)return;if(lnSt!=="nohost"){lnSt="conn";lnUI()}lnWire(peer.connect(PFX+LN.code,{reliable:true}))}
+function lnLater(ms){clearTimeout(lnRT);lnRT=setTimeout(()=>{if(!LN.role||conns.length||document.hidden)return;if(LN.role==="join"&&peer&&peer.open)lnDial();else if(!peer)lnStart()},ms)}
+function lnWire(c){
+ c.on("open",()=>{if(!conns.includes(c))conns.push(c);lnSt="on";lnUI();if(LN.role==="join")c.send({k:"hello",ts:LN.ts||0,L:lists()})});
+ c.on("data",m=>lnRecv(c,m));
+ c.on("close",()=>{const had=conns.includes(c);conns=conns.filter(x=>x!==c);if(had&&!conns.length){lnSt=LN.role==="host"?"wait":"nohost";lnUI();if(LN.role==="join")lnLater(4000)}});
+ c.on("error",()=>{});
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&LN.role&&!conns.length)lnLater(300)});
+function lnAct(a){
+ if(a==="host"){const r=crypto.getRandomValues(new Uint32Array(6));let c="";r.forEach(v=>c+=LA[v%LA.length]);LN={...LN,code:c,role:"host"};lnSave();lnStart()}
+ else if(a==="join"){const c=($("#lni").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!==6)return toast("Type the 6-letter code from your other device");LN={...LN,code:c,role:"join"};lnSave();lnStart()}
+ else if(a==="off"){lnStop();LN={code:"",role:"",ts:LN.ts};lnSave();lnSt="off";lnUI();toast("Unlinked. Your lists stay on this device")}
+ else if(a==="retry"){lnStop();lnStart()}
+}
+function lnUI(){
+ const el=$("#lnb");if(!el)return;
+ const B=(a,l,k)=>`<button class="${k==null?"g":k}" data-l="${a}">${l}</button>`;
+ if(!LN.role){el.innerHTML=`<div class="row">${B("host","Show a code","")}<span class="mut">or</span><input id="lni" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Code from your other device">${B("join","Link")}</div><p class="hint">Show a code on one device, then type it on the other. Both need to be online.</p>`;return}
+ const st={on:["on",conns.length>1?"Linked with "+conns.length+" devices: lists are in sync":"Linked: your lists are in sync"],wait:["wait","Waiting for your other device. Open the app there, go to Setup and type this code"],
+  conn:["wait","Connecting…"],nohost:["wait","Looking for your other device. Open the app on the device that shows this code"],neterr:["","Can’t reach the linking service. Check the internet connection. It keeps trying"]}[lnSt]||["","Not connected"];
+ el.innerHTML=`<div class="lbl">${LN.role==="host"?"Your code":"Linked to code"}</div><div id="lnc">${esc(LN.code)}</div><p class="row" style="margin:4px 0"><span class="dot ${st[0]}"></span><span class="grow">${esc(st[1])}</span></p><div class="row">${lnSt==="neterr"||lnSt==="nohost"?B("retry","Try again"):""}${B("off","Unlink")}</div>`;
+}
+function lnBoot(){if(!lnOk()){const s=$("#ln");if(s)s.remove();return}lnUI();if(LN.role)lnStart()}
+
+document.addEventListener("click",e=>{
+ if(bind&&!e.target.closest("[data-hk]")){bind=null;hk()}
+ if(e.target.closest("#popc"))return hidePop();
+ if(e.target.id==="sum")return showSum(false);
+ const t=e.target.closest("[data-x],[data-a],[data-tab],[data-hk],[data-q],[data-lv],[data-l],#test,#vtest,#ptest,#inst,#undo");if(!t)return;
+ if(t.id==="undo"){const f=undoF;undoF=null;$("#toast").hidden=true;if(f)f();return}
+ if(t.id==="inst")return instApp();
+ if(t.dataset.l)return lnAct(t.dataset.l);
+ if(t.dataset.tab)return tabs(t.dataset.tab);if(t.dataset.hk){bind=t.dataset.hk;hk();return}
+ if(t.dataset.q){qk=t.dataset.q;qaK();return}
+ if(t.dataset.lv)return setLv(t.dataset.lv);
+ if(t.id==="test")return beep(true);
+ if(t.id==="vtest")return say("Voice check. Challenge: win a race without items. 60 seconds. If you fail: drink, twice.",true);
+ if(t.id==="ptest"){party("cheer",true);setTimeout(()=>party("trombone",true),1700);setTimeout(()=>party("horn",true),4200);return}
+ if(t.dataset.x)return act(t.dataset.x,t.dataset.k,t.dataset.i,t);
+ const a=t.dataset.a;
+ if(a==="roll")roll();else if(a==="start")start();else if(a==="restart")restart();else if(a==="pas"){rollPas(pas?pas.k:"");draw()}
+ else if(a==="pause"){left=(end-Date.now())/1000;clearInterval(iv);lock(false);ph="pause";draw()}
+ else if(a==="resume"){end=Date.now()+left*1000;ph="run";clearInterval(iv);iv=setInterval(tick,200);lock(true);draw()}
+ else if(a==="add"){end+=10000;draw()}
+ else if(a==="clr"||a==="night")newNight();
+ else if(a==="log")logRule(+t.dataset.n);
+ else if(a==="unrule"){const j=+t.dataset.i,r=S.rules[j];if(r)withUndo("Removed rule card “"+r.t+"”",()=>{S.rules.splice(j,1)})}
+ else if(a==="clrules"){if(S.rules.length)withUndo("Rule cards cleared",()=>{S.rules=[]})}
+ else if(a==="place")pickPlace(+t.dataset.n);
+ else if(a==="gamble")gamble();
+ else if(a==="sum")showSum(!sumOpen());
+ else if(a==="sumx")showSum(false);
+ else if(a==="sumcp"){const tx=sumText();try{navigator.clipboard.writeText(tx).then(()=>toast("Summary copied")).catch(()=>toast("Couldn’t copy here"))}catch(er){toast("Couldn’t copy here")}}
+ else if(a==="skip")skip();
+ else if(a==="done")done(t.dataset.id);
+ else if(a==="big")setBig(!S.set.big);
+ else if(a==="fs")fsToggle();
+ else if(a==="lv")setLv(LO[(LO.indexOf(lvK())+1)%LO.length],1);
+ else if(a==="qgo"){if(cur&&cur.g)qG=cur.g;tabs("setup");qaG();$("#qt").focus()}
+ else if((a==="pass"||a==="fail")&&cur&&PH.slice(1,5).includes(ph))finish(a);
+});
+document.addEventListener("input",e=>{
+ const t=e.target;
+ if(t.dataset.f){S[t.dataset.k][t.dataset.i][t.dataset.f]=t.value;persist()}
+ else if("gc" in t.dataset){S.cnt[t.dataset.gc]=t.value;persist();draw()}
+ else if(t.dataset.pl){const g=t.dataset.pg||"",P=S.place[g]||(S.place[g]={});P[t.dataset.pl]=t.type==="checkbox"?t.checked:t.value;persist();if(t.type==="checkbox")items();else draw()}
+ else if(t.dataset.s){S.set[t.dataset.s]=t.type==="checkbox"?t.checked:t.value;persist();if(t.dataset.s==="gm")syncG();if(ph!=="run")draw();else hist()}
+});
+document.addEventListener("keydown",e=>{
+ if(bind){e.preventDefault();if(["Control","Shift","Alt","Meta","Tab"].includes(e.key))return;
+  if(e.key!=="Escape"){const k=e.key==="Backspace"||e.key==="Delete"?"":e.key.toLowerCase();if(k)for(const a in S.keys)if(S.keys[a]===k)S.keys[a]="";S.keys[bind]=k;persist()}
+  bind=null;hk();return}
+ const tg=e.target,typing=/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable;
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==="z"&&!typing&&undoF){e.preventDefault();$("#undo").click();return}
+ if(e.key==="Escape"&&sumOpen()){showSum(false);return}
+ if(e.key==="Escape"&&!$("#popc").hidden){hidePop();return}
+ if(e.key==="Escape"&&S.set.big&&!typing&&!document.fullscreenElement){setBig(false);return}
+ if(tab==="play"&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  const k=e.key.toLowerCase(),a=Object.keys(S.keys).find(x=>S.keys[x]===k);
+  if(sumOpen()){if(a==="sum"){e.preventDefault();showSum(false)}return}
+  if(/^\d$/.test(e.key)&&pickOpen()){e.preventDefault();digit(+e.key);return}
+  if(a&&hot(a)){e.preventDefault();return}
+  if(/^[1-9]$/.test(e.key)&&digit(+e.key)){e.preventDefault();return}
+  /* a hotkey with nothing to do must not press whatever button has focus */
+  if(a&&/BUTTON|SUMMARY/.test(tg.tagName)){e.preventDefault();return}}
+ if(e.key!=="Enter")return;
+ if(tg.dataset&&tg.dataset.ed){e.preventDefault();tg.blur();return}
+ if(tg.id==="ng")return act("gadd");
+ if(tg.id==="qn"){e.preventDefault();$("#qt").focus();return}
+ if(tg.id==="qt"&&(e.ctrlKey||e.metaKey)){e.preventDefault();return qAdd()}
+ if(tg.id==="lni"){e.preventDefault();return lnAct("join")}
+ const c=tg.closest&&tg.closest(".sf");if(!c)return;
+ if(tg.tagName==="TEXTAREA"&&(e.ctrlKey||e.metaKey))return act("add",c.dataset.k,"",c.querySelector("[data-x=add]"));
+ if(tg.dataset.sn)act("save",c.dataset.k,"",c.querySelector("[data-x=save]"));
+});
+
+function fill(){document.querySelectorAll("[data-s]").forEach(e=>{const v=S.set[e.dataset.s];if(e.type==="checkbox")e.checked=!!v;else e.value=v??""});lvUI()}
+function tabs(t){tab=t;if(document.activeElement)document.activeElement.blur();document.querySelectorAll(".pl").forEach(e=>e.hidden=t!=="play");document.querySelectorAll(".su").forEach(e=>e.hidden=t!=="setup");document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));draw();window.scrollTo(0,0)}
+function boot(d){
+ d=d||{};persist();restoreRun();if(ph==="run")lock(true);
+ if(SUB[d.qk])qk=d.qk;if(d.qG!==undefined)qG=d.qG;
+ document.querySelectorAll(".pl details[data-o]").forEach(x=>{x.open=!!S.open[x.dataset.o]});
+ $("#qs").innerHTML='<option value="">Choose a starter pack…</option>'+Object.entries(PK).map(([k,p])=>`<option value="${k}">${p.i} ${esc(p.n)}</option>`).join("");qaK();
+ fill();items();if(d.dr)putDrafts(d.dr);hk();
+ tabs(S.set.big?"play":d.tab==="play"||d.tab==="setup"?d.tab:S.c.length&&S.p.length?"play":"setup");
+ gInit();ttsInit();lnBoot();
+}
+const H=window.claude&&window.claude.hot;
+if(H&&H.snapshot)H.snapshot(()=>({tab,dr:drafts(),qk,qG}));
+if(H&&H.ready)H.ready(boot);else boot(H&&H.data||{});
+</script></body></html>
