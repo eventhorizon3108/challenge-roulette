@@ -236,7 +236,7 @@ body.big #sum .sc{max-width:1100px;padding:3vmin}body.big .hl{font-size:clamp(1.
 </section>
 <section class="su" id="ln">
  <h2>🔗 Link your devices</h2>
- <p class="hint">Keep the same games, challenges, punishments, passives, events and game settings on your PC and your phone. Open the app on both, show a code on one and type it on the other. After that they sync whenever both are open and online. Stats, drinks and sound settings stay on each device.</p>
+ <p class="hint">Keep the same games, challenges, punishments, passives, events and game settings on your PC and your phone. Show a code on one and type it on the other. After that, changes sync on their own, even if the other device is closed at the time. Stats, drinks and sound settings stay on each device.</p>
  <div id="lnb"></div>
 </section>
 <section class="su" id="bk">
@@ -1070,23 +1070,87 @@ function instApp(){
 }
 if(WEB&&"serviceWorker" in navigator)addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 
-/* link devices: the same lists on PC and phone, device to device with a code. A free public
-   PeerJS server only introduces the two devices; the lists then go straight between them */
-const LK="crp2link",PJ="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js",PFX="chroulette-v1-",LA="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+/* link devices: the same lists on PC and phone with a code. The lists are encrypted with the code
+   on this device, then passed through two free public message servers (EMQX and HiveMQ, both at
+   once in case one is down). They keep the latest copy, so a device that opens later still gets
+   it, and the two devices never have to reach each other directly */
+const LK="crp2link",LA="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
 const SYNCSET=["tT","tA","tB","tU","qA","qB","hide","ev","pop","int","wheel","lv","seq","mix"];
-let LN={code:"",role:"",ts:0},peer=null,conns=[],lnSt="off",lnSig="",lnApp=false,lnT=0,lnRT=0,pjP=null;
+let LN={code:"",role:"",ts:0,me:"",paired:false},lnSt="off",lnSig="",lnApp=false,lnT=0,lnK=null,mq=[];
 try{LN={...LN,...JSON.parse(localStorage.getItem(LK)||"{}")}}catch(e){}
 const lnSave=()=>{try{localStorage.setItem(LK,JSON.stringify(LN))}catch(e){}};
-const lnOk=()=>WEB&&"RTCPeerConnection" in window;
+const lnOk=()=>WEB&&"WebSocket" in window&&!!(window.crypto&&crypto.subtle);
 function lists(){const set={};SYNCSET.forEach(k=>{if(k in S.set)set[k]=S.set[k]});return{c:S.c,p:S.p,v:S.v,e:S.e,games:S.games,order:S.order,cnt:S.cnt,place:S.place,set,V}}
 /* every save checks whether the lists changed, and sends them if so */
 function lnTouch(){
  if(!lnOk())return;
  const sig=JSON.stringify(lists());if(sig===lnSig)return;
  const first=!lnSig;lnSig=sig;if(first||lnApp)return;
- LN.ts=Date.now();lnSave();clearTimeout(lnT);lnT=setTimeout(()=>lnSend(),400);
+ LN.ts=Date.now();lnSave();lnPub();
 }
-function lnSend(to){const m={k:"set",ts:LN.ts,L:lists()};(to?[to]:conns).forEach(c=>{try{if(c.open)c.send(m)}catch(e){}})}
+function lnPub(now){clearTimeout(lnT);lnT=setTimeout(()=>lnSendAll(),now?0:400)}
+async function lnSendAll(to){
+ if(!lnK)return;const bs=(to?[to]:mq).filter(b=>b.ok);if(!bs.length)return;
+ let u;try{u=await lnPack({d:LN.me,ts:LN.ts||0,L:lists()})}catch(e){return}
+ bs.forEach(b=>b.pub(u));
+}
+/* the code makes both the key and the channel name, slowly, so the channel can't be traced back to the code */
+const ENC=new TextEncoder(),DEC=new TextDecoder();
+async function lnKey(code){
+ const base=await crypto.subtle.importKey("raw",ENC.encode(code),"PBKDF2",false,["deriveBits"]);
+ const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:ENC.encode("challenge-roulette-link-v2"),iterations:200000},base,384));
+ const key=await crypto.subtle.importKey("raw",bits.slice(0,32),"AES-GCM",false,["encrypt","decrypt"]);
+ return{code,key,topic:"chroulette/v2/"+Array.from(bits.slice(32),x=>x.toString(16).padStart(2,"0")).join("")};
+}
+const zip=(b,how)=>new Response(new Blob([b]).stream().pipeThrough(how)).arrayBuffer().then(x=>new Uint8Array(x));
+async function lnPack(o){
+ let b=ENC.encode(JSON.stringify(o)),f=0;
+ if(window.CompressionStream){b=await zip(b,new CompressionStream("gzip"));f=1}
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:new Uint8Array([f])},lnK.key,b));
+ const out=new Uint8Array(13+ct.length);out[0]=f;out.set(iv,1);out.set(ct,13);return out;
+}
+async function lnUnpack(u){
+ let b=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(1,13),additionalData:new Uint8Array([u[0]])},lnK.key,u.slice(13)));
+ if(u[0]===1)b=await zip(b,new DecompressionStream("gzip"));
+ return JSON.parse(DEC.decode(b));
+}
+/* a small MQTT 3.1.1 client: connect, subscribe to one channel, publish the latest lists as the kept copy */
+const mVi=n=>{const b=[];do{let x=n%128;n=Math.floor(n/128);if(n>0)x|=128;b.push(x)}while(n>0);return b};
+const mS=s=>{const u=ENC.encode(s);return[u.length>>8,u.length&255,...u]};
+function mP(h,...parts){let n=0;parts.forEach(p=>n+=p.length);const v=mVi(n),o=new Uint8Array(1+v.length+n);o[0]=h;o.set(v,1);let i=1+v.length;parts.forEach(p=>{o.set(p,i);i+=p.length});return o}
+function mqOpen(url){
+ const b={ok:false,ws:null,n:0,rt:0,pt:0,seen:undefined};
+ b.go=()=>{
+  clearTimeout(b.rt);if(!LN.role||!lnK||b.ws)return;
+  let ws;try{ws=new WebSocket(url,"mqtt")}catch(e){return b.later()}
+  b.ws=ws;ws.binaryType="arraybuffer";let buf=new Uint8Array(0);
+  const topic=lnK.topic,ct=setTimeout(()=>{if(b.ws===ws&&!b.ok)ws.close()},10000);
+  ws.onopen=()=>ws.send(mP(0x10,mS("MQTT"),[4,2,0,60],mS("cr"+Math.random().toString(36).slice(2,12))));
+  ws.onmessage=e=>{
+   const d=new Uint8Array(e.data),nb=new Uint8Array(buf.length+d.length);nb.set(buf);nb.set(d,buf.length);buf=nb;
+   while(buf.length>=2){
+    let m=1,len=0,j=1,x;
+    do{if(j>=buf.length)return;x=buf[j++];len+=(x&127)*m;m*=128}while(x&128);
+    if(buf.length<j+len)return;
+    const h=buf[0],body=buf.slice(j,j+len);buf=buf.slice(j+len);
+    if(h>>4===2){clearTimeout(ct);if(body[1]){ws.close();return}
+     b.ok=true;b.n=0;b.seen=undefined;ws.send(mP(0x82,[0,1],mS(topic),[0]));
+     b.pt=setInterval(()=>{try{ws.send(new Uint8Array([0xC0,0]))}catch(e){}},30000);
+     /* after the kept copy has had time to arrive: if this device has newer lists, or there is no copy yet, send ours */
+     setTimeout(()=>{if(b.ws===ws&&b.ok&&(b.seen===undefined||b.seen<(LN.ts||0)))lnSendAll(b)},1500);
+     lnNet()}
+    else if(h>>4===3){const tl=(body[0]<<8)|body[1];lnIn(b,body.slice(2+tl+(h&6?2:0)))}
+   }};
+  ws.onclose=()=>{clearTimeout(ct);clearInterval(b.pt);if(b.ws!==ws)return;b.ws=null;b.ok=false;lnNet();b.later()};
+  ws.onerror=()=>{};
+ };
+ b.later=()=>{clearTimeout(b.rt);if(!LN.role)return;b.n++;b.rt=setTimeout(b.go,Math.min(30000,1000*2**Math.min(b.n,5)))};
+ b.pub=u=>{try{if(b.ok&&b.ws)b.ws.send(mP(0x31,mS(lnK.topic),u))}catch(e){}};
+ b.close=()=>{clearTimeout(b.rt);clearInterval(b.pt);const ws=b.ws;b.ws=null;b.ok=false;if(ws)try{ws.send(new Uint8Array([0xE0,0]));ws.close()}catch(e){}};
+ b.go();return b;
+}
 /* what arrives from the other device is checked before use */
 const arrO=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==="object"&&typeof x.t==="string"):[];
 const objO=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
@@ -1108,54 +1172,50 @@ function lnApply(L,ts){
   LN.ts=ts;lnSave();persist();fill();items()}finally{lnApp=false}
  if(JSON.stringify(lists())!==before)toast("🔗 Lists updated from your other device");
 }
-function lnRecv(c,m){
- if(!m||typeof m!=="object")return;
- if(m.k==="hello"&&LN.role==="host"){const M=lnMerge(lnClean(lists()),LN.ts||0,lnClean(m.L),+m.ts||0);lnApply(M,Date.now());lnSend()}
- else if(m.k==="set"){const ts=+m.ts||0;
-  if(ts>=(LN.ts||0)){lnApply(lnClean(m.L),ts);if(LN.role==="host")conns.forEach(x=>{if(x!==c)lnSend(x)})}
-  else lnSend(c)}
+async function lnIn(b,u){
+ if(!u.length||!lnK)return;let m;
+ try{m=await lnUnpack(u)}catch(e){return}
+ if(!m||typeof m!=="object")return;const ts=+m.ts||0;
+ b.seen=Math.max(b.seen||0,ts);
+ if(m.d===LN.me)return;
+ const L=lnClean(m.L);
+ if(!LN.paired){LN.paired=true;lnApply(lnMerge(lnClean(lists()),LN.ts||0,L,ts),Date.now());lnPub(true);toast("🔗 Linked. Your lists are in sync");lnNet();return}
+ if(ts>(LN.ts||0))lnApply(L,ts);
+ else if(ts<(LN.ts||0))lnPub();
 }
-function lnLoad(){return pjP||(pjP=new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement("script");s.src=PJ;s.crossOrigin="anonymous";
- s.onload=()=>window.Peer?res():rej();s.onerror=()=>{pjP=null;s.remove();rej()};document.head.appendChild(s)}))}
-function lnStop(){clearTimeout(lnRT);conns.forEach(c=>{try{c.close()}catch(e){}});conns=[];if(peer){const p=peer;peer=null;try{p.destroy()}catch(e){}}}
+function lnStop(){clearTimeout(lnT);mq.forEach(b=>b.close());mq=[]}
 async function lnStart(){
- lnStop();if(!LN.role||!lnOk())return lnUI();
- lnSt="conn";lnUI();
- try{await lnLoad()}catch(e){lnSt="neterr";lnUI();return lnLater(15000)}
- if(!LN.role||peer)return;
- const p=peer=new window.Peer(LN.role==="host"?PFX+LN.code:undefined,{debug:0});
- p.on("open",()=>{if(p!==peer)return;if(LN.role==="host"){lnSt=conns.length?"on":"wait";lnUI()}else lnDial()});
- p.on("connection",c=>{if(p===peer&&LN.role==="host")lnWire(c)});
- p.on("disconnected",()=>{if(p===peer&&!p.destroyed)setTimeout(()=>{try{if(p===peer&&!p.destroyed)p.reconnect()}catch(e){}},2000)});
- p.on("error",e=>{if(p!==peer)return;const t=e&&e.type;
-  if(t==="peer-unavailable"){if(!conns.length){lnSt="nohost";lnUI()}lnLater(8000)}
-  else if(t==="unavailable-id"){lnSt="conn";lnUI();lnStop();lnLater(5000)}
-  else{if(!conns.length){lnSt="neterr";lnUI()}lnStop();lnLater(10000)}});
+ lnStop();if(!LN.role||!lnOk())return lnNet();
+ if(!LN.me){LN.me=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,"0")).join("");lnSave()}
+ lnSt="conn";lnUI();const code=LN.code;
+ if(!lnK||lnK.code!==code){try{const k=await lnKey(code);if(LN.code!==code||!LN.role)return;lnK=k}catch(e){lnSt="neterr";return lnUI()}}
+ if(mq.length||!LN.role)return;
+ mq=BROKERS.map(mqOpen);
 }
-function lnDial(){if(!peer||!peer.open||conns.length)return;if(lnSt!=="nohost"){lnSt="conn";lnUI()}lnWire(peer.connect(PFX+LN.code,{reliable:true}))}
-function lnLater(ms){clearTimeout(lnRT);lnRT=setTimeout(()=>{if(!LN.role||conns.length||document.hidden)return;if(LN.role==="join"&&peer&&peer.open)lnDial();else if(!peer)lnStart()},ms)}
-function lnWire(c){
- c.on("open",()=>{if(!conns.includes(c))conns.push(c);lnSt="on";lnUI();if(LN.role==="join")c.send({k:"hello",ts:LN.ts||0,L:lists()})});
- c.on("data",m=>lnRecv(c,m));
- c.on("close",()=>{const had=conns.includes(c);conns=conns.filter(x=>x!==c);if(had&&!conns.length){lnSt=LN.role==="host"?"wait":"nohost";lnUI();if(LN.role==="join")lnLater(4000)}});
- c.on("error",()=>{});
+function lnNet(){
+ const up=mq.some(b=>b.ok),tried=mq.length&&mq.every(b=>b.n>=2);
+ lnSt=!LN.role?"off":up?(LN.paired?"on":"wait"):tried?(LN.paired?"offline":"neterr"):"conn";
+ lnUI();
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&LN.role&&!conns.length)lnLater(300)});
+const lnWake=()=>{if(!document.hidden&&LN.role)mq.forEach(b=>{if(!b.ws){b.n=0;b.go()}else if(b.ok)try{b.ws.send(new Uint8Array([0xC0,0]))}catch(e){}})};
+document.addEventListener("visibilitychange",lnWake);addEventListener("online",lnWake);
 function lnAct(a){
- if(a==="host"){const r=crypto.getRandomValues(new Uint32Array(6));let c="";r.forEach(v=>c+=LA[v%LA.length]);LN={...LN,code:c,role:"host"};lnSave();lnStart()}
- else if(a==="join"){const c=($("#lni").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!==6)return toast("Type the 6-letter code from your other device");LN={...LN,code:c,role:"join"};lnSave();lnStart()}
- else if(a==="off"){lnStop();LN={code:"",role:"",ts:LN.ts};lnSave();lnSt="off";lnUI();toast("Unlinked. Your lists stay on this device")}
- else if(a==="retry"){lnStop();lnStart()}
+ if(a==="host"){const r=crypto.getRandomValues(new Uint32Array(6));let c="";r.forEach(v=>c+=LA[v%LA.length]);LN={...LN,code:c,role:"host",paired:false};lnSave();lnStart()}
+ else if(a==="join"){const c=($("#lni").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!==6)return toast("Type the 6-letter code from your other device");LN={...LN,code:c,role:"join",paired:false};lnSave();lnStart()}
+ else if(a==="off"){lnStop();LN={...LN,code:"",role:"",paired:false};lnSave();lnSt="off";lnUI();toast("Unlinked. Your lists stay on this device")}
+ else if(a==="retry"){lnStart()}
 }
 function lnUI(){
  const el=$("#lnb");if(!el)return;
  const B=(a,l,k)=>`<button class="${k==null?"g":k}" data-l="${a}">${l}</button>`;
- if(!LN.role){el.innerHTML=`<div class="row">${B("host","Show a code","")}<span class="mut">or</span><input id="lni" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Code from your other device">${B("join","Link")}</div><p class="hint">Show a code on one device, then type it on the other. Both need to be online.</p>`;return}
- const st={on:["on",conns.length>1?"Linked with "+conns.length+" devices: lists are in sync":"Linked: your lists are in sync"],wait:["wait","Waiting for your other device. Open the app there, go to Setup and type this code"],
-  conn:["wait","Connecting…"],nohost:["wait","Looking for your other device. Open the app on the device that shows this code"],neterr:["","Can’t reach the linking service. Check the internet connection. It keeps trying"]}[lnSt]||["","Not connected"];
- el.innerHTML=`<div class="lbl">${LN.role==="host"?"Your code":"Linked to code"}</div><div id="lnc">${esc(LN.code)}</div><p class="row" style="margin:4px 0"><span class="dot ${st[0]}"></span><span class="grow">${esc(st[1])}</span></p><div class="row">${lnSt==="neterr"||lnSt==="nohost"?B("retry","Try again"):""}${B("off","Unlink")}</div>`;
+ if(!LN.role){el.innerHTML=`<div class="row">${B("host","Show a code","")}<span class="mut">or</span><input id="lni" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Code from your other device">${B("join","Link")}</div><p class="hint">Show a code on one device, then type it on the other.</p>`;return}
+ const st={on:["on","Linked: your lists are in sync. Changes reach your other device even if it’s closed right now"],
+  wait:["wait",LN.role==="host"?"Waiting for your other device. Open the app there, go to Setup and type this code":"Looking for the device that showed this code. Open the app on it once, so its lists can be shared"],
+  conn:["wait","Connecting…"],offline:["","Offline. Your changes sync when you’re back online"],
+  neterr:["","Can’t reach the linking service. Check the internet connection. It keeps trying"]}[lnSt]||["","Not connected"];
+ el.innerHTML=`<div class="lbl">${LN.role==="host"?"Your code":"Linked to code"}</div><div id="lnc">${esc(LN.code)}</div><p class="row" style="margin:4px 0"><span class="dot ${st[0]}"></span><span class="grow">${esc(st[1])}</span></p><div class="row">${lnSt==="neterr"||lnSt==="offline"?B("retry","Try again"):""}${B("off","Unlink")}</div>`;
 }
-function lnBoot(){if(!lnOk()){const s=$("#ln");if(s)s.remove();return}lnUI();if(LN.role)lnStart()}
+function lnBoot(){if(!lnOk()){const s=$("#ln");if(s)s.remove();return}lnSig=JSON.stringify(lists());lnUI();if(LN.role)lnStart()}
 
 document.addEventListener("click",e=>{
  if(bind&&!e.target.closest("[data-hk]")){bind=null;hk()}

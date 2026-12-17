@@ -13,7 +13,9 @@ A challenge and punishment roulette for gaming and drinking games. It installs a
 2. On one device, tap **Show a code**.
 3. On the other, type that code and tap **Link**.
 
-After that, games, challenges, punishments, passives, events and game settings stay in sync whenever both devices are open and online. Stats, drinks and sound settings stay on each device. A free public PeerJS server only introduces the two devices; the lists go straight between them.
+After that, games, challenges, punishments, passives, events and game settings stay in sync. A device that was closed or offline catches up the next time it opens online. Stats, drinks and sound settings stay on each device.
+
+The lists are encrypted with the code on your device, then passed through two free public MQTT message servers (EMQX and HiveMQ, used together in case one is down). The servers only see scrambled data and keep the latest copy so the other device can collect it. If two devices both change their lists while apart, the most recent change wins.
 
 ## Put it online with GitHub Pages
 
