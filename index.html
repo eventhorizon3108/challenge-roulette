@@ -115,6 +115,9 @@ li select{padding:6px;min-height:36px;max-width:12em}
 #lnc{font-size:clamp(2rem,9vw,2.8rem);font-weight:800;letter-spacing:.14em;font-variant-numeric:tabular-nums;color:var(--ch);margin:2px 0 6px}
 #lni{width:9em;text-transform:uppercase;letter-spacing:.12em;font-weight:700;font-size:1.1rem}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mut);margin-right:8px}.dot.on{background:var(--ok)}.dot.wait{background:var(--pv)}
+#lnq{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:10px 0}
+#lnqr{background:#fff;padding:6px;border-radius:12px;width:min(190px,60vw);line-height:0}#lnqr svg{width:100%;height:auto}
+#lnt{margin:0 0 6px}
 /* big screen, for a second monitor */
 #hud{display:none}
 body.big main{max-width:1500px;padding:1.5vmin 2vmin}
@@ -236,7 +239,7 @@ body.big #sum .sc{max-width:1100px;padding:3vmin}body.big .hl{font-size:clamp(1.
 </section>
 <section class="su" id="ln">
  <h2>🔗 Link your devices</h2>
- <p class="hint">Keep the same games, challenges, punishments, passives, events and game settings on your PC and your phone. Show a code on one and type it on the other. After that, changes sync on their own, even if the other device is closed at the time. Stats, drinks and sound settings stay on each device.</p>
+ <p class="hint">Keep the same games, challenges, punishments, passives, events and game settings on your PC, phone and any other device. Link once with a QR code or a short code. After that, changes sync on their own, even when the other device is closed. Stats, drinks and sound settings stay on each device.</p>
  <div id="lnb"></div>
 </section>
 <section class="su" id="bk">
@@ -271,6 +274,7 @@ const LO=["normal","hard","brutal"];
 const lvK=()=>LVS[S.set.lv]?S.set.lv:"hard",LV=()=>LVS[lvK()];
 let S={c:[],p:[],v:[],e:[],games:[],open:{root:1},keys:{...DK},order:[],cnt:{},t:{...T0},gs:{},owe:[],dk:{},dks:0,dl:[],h:[],rules:[],place:{},cf:{},set:{tT:"",tA:"",tB:"",tU:"s",qA:"",qB:"",hide:false,snd:true,ev:"20",pop:"30",int:"1",voice:true,vc:"",party:true,wheel:true,gm:"Control+Shift",big:false,lv:"hard"}};
 let V={c:{},p:{},v:{},e:{}};
+const SET0={...S.set};
 /* new default keys only go to a free key, so old hotkeys never clash */
 function mk(k){const o={...(k||{})};for(const a in DK)if(!(a in o))o[a]=Object.values(o).includes(DK[a])?"":DK[a];return o}
 function norm(s){s=s||{};return{c:s.c||[],p:s.p||[],v:s.v||[],e:s.e||[],games:s.games||[],open:s.open||{root:1},order:s.order||[],cnt:s.cnt||{},t:{...T0,...(s.t||{})},gs:s.gs||{},owe:s.owe||[],dk:s.dk||{},dks:s.dks||0,dl:Array.isArray(s.dl)?s.dl:[],h:s.h||[],rules:s.rules||[],place:s.place||{},cf:s.cf||{},keys:mk(s.keys),set:{...S.set,...(s.set||{})}}}
@@ -1070,38 +1074,96 @@ function instApp(){
 }
 if(WEB&&"serviceWorker" in navigator)addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 
-/* link devices: the same lists on PC and phone with a code. The lists are encrypted with the code
-   on this device, then passed through two free public message servers (EMQX and HiveMQ, both at
-   once in case one is down). They keep the latest copy, so a device that opens later still gets
-   it, and the two devices never have to reach each other directly */
-const LK="crp2link",LA="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+/* link devices: the same lists on every linked device, with a code. The lists are encrypted with the
+   code on this device, then passed through two free public message servers (EMQX and HiveMQ, both at
+   once in case one is down). They keep the latest copy, so a device that opens later still gets it.
+   Every change is stamped with its time and deletions are remembered, so devices that were apart
+   catch up without losing each other's edits or bringing deleted items back */
+const LK="crp2link",MK="crp2sync",LA="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
 const SYNCSET=["tT","tA","tB","tU","qA","qB","hide","ev","pop","int","wheel","lv","seq","mix"];
-let LN={code:"",role:"",ts:0,me:"",paired:false},lnSt="off",lnSig="",lnApp=false,lnT=0,lnK=null,mq=[];
-try{LN={...LN,...JSON.parse(localStorage.getItem(LK)||"{}")}}catch(e){}
+const LCA="\u0001",LCZ="\u0002";
+let LN={code:"",me:"",sync:0,seen:false,join:false},M=null,lnSt="off",lnT=0,lnK=null,mq=[],lnAdd=false,qrS=null;
+try{const o=JSON.parse(localStorage.getItem(LK)||"{}")||{};const c=typeof o.code==="string"?o.code:"";
+ LN={code:/^[A-Z0-9]{6}$/.test(c)&&(o.role!==""||!("role" in o))?c:"",me:typeof o.me==="string"?o.me:"",sync:+o.sync||0,seen:!!(o.seen||o.paired),join:!!o.join}}catch(e){}
+try{M=JSON.parse(localStorage.getItem(MK)||"null");if(!M||M.code!==LN.code||!M.P||typeof M.P!=="object")M=null}catch(e){M=null}
 const lnSave=()=>{try{localStorage.setItem(LK,JSON.stringify(LN))}catch(e){}};
+const mSave=()=>{try{if(M)localStorage.setItem(MK,JSON.stringify(M));else localStorage.removeItem(MK)}catch(e){}};
 const lnOk=()=>WEB&&"WebSocket" in window&&!!(window.crypto&&crypto.subtle);
-function lists(){const set={};SYNCSET.forEach(k=>{if(k in S.set)set[k]=S.set[k]});return{c:S.c,p:S.p,v:S.v,e:S.e,games:S.games,order:S.order,cnt:S.cnt,place:S.place,set,V}}
-/* every save checks whether the lists changed, and sends them if so */
+const lnTick=()=>M.c=Math.max(Date.now(),(M.c||0)+1);
+
+/* the synced part of the state, as one flat list of entries: each item, each setting, and each list's order */
+function lnFlat(){
+ const f={},put=(p,v)=>{const s=JSON.stringify(v);if(s!==undefined)f[p]=s};
+ KS.forEach(k=>{const o=[];S[k].forEach(x=>{const p=k+LCA+id(x);if(!(p in f))o.push(id(x));f[p]=JSON.stringify(x)});f[k+LCZ]=JSON.stringify(o)});
+ const g=[...new Set(S.games)];g.forEach(x=>f["games"+LCA+x]="1");f["games"+LCZ]=JSON.stringify(g);
+ put("order",S.order);
+ ["cnt","place"].forEach(k=>{for(const x in S[k])put(k+LCA+x,S[k][x])});
+ SYNCSET.forEach(k=>{if(k in S.set)put("set"+LCA+k,S.set[k])});
+ for(const k in V)if(V[k]&&typeof V[k]==="object")for(const m in V[k])put("V"+LCA+k+LCA+m,V[k][m]);
+ return f;
+}
+/* first time on a code: what this device has goes in with an old time, so real changes from other devices win */
+function mInit(){
+ if(M&&M.code===LN.code)return;M={code:LN.code,P:{},c:0};const f=lnFlat();
+ for(const p in f){const s=p.slice(0,4)==="set"+LCA,d=s&&JSON.stringify(SET0[p.slice(4)])===f[p];M.P[p]=[d||p.endsWith(LCZ)||p==="order"?1:2,f[p]]}
+ mSave();
+}
+/* every save: anything added, changed or removed since last time gets a new time stamp, then goes out */
 function lnTouch(){
- if(!lnOk())return;
- const sig=JSON.stringify(lists());if(sig===lnSig)return;
- const first=!lnSig;lnSig=sig;if(first||lnApp)return;
- LN.ts=Date.now();lnSave();lnPub();
+ if(!LN.code||!M)return;
+ const f=lnFlat(),P=M.P;let ch=false;
+ for(const p in f){const e=P[p];if(!e||e[1]!==f[p]){P[p]=[lnTick(),f[p]];ch=true}}
+ for(const p in P)if(P[p][1]!==null&&!(p in f)){P[p]=[lnTick(),null];ch=true}
+ if(ch){mSave();lnPub()}
+}
+const lnPJ=s=>{try{return JSON.parse(s)}catch(e){return undefined}};
+/* rebuild the lists from the entries */
+function lnUnflat(){
+ const G={games:[]},O={},L={cnt:{},place:{},set:{},V:{},order:[]};KS.forEach(k=>G[k]=[]);
+ for(const p in M.P){const[ts,s]=M.P[p];if(s===null)continue;const v=lnPJ(s);if(v===undefined)continue;
+  if(p.endsWith(LCZ)){O[p.slice(0,-1)]=v;continue}
+  if(p==="order"){if(Array.isArray(v))L.order=v.filter(x=>typeof x==="string");continue}
+  const i=p.indexOf(LCA),h=p.slice(0,i),r=p.slice(i+1);
+  if(G[h])G[h].push([r,ts,v]);
+  else if(h==="cnt"||h==="place")L[h][r]=v;
+  else if(h==="set"){if(v===null||typeof v!=="object")L.set[r]=v}
+  else if(h==="V"){const j=r.indexOf(LCA);if(j>0){const a=r.slice(0,j);(L.V[a]=L.V[a]||{})[r.slice(j+1)]=v}}}
+ for(const k in G){const at=new Map((Array.isArray(O[k])?O[k]:[]).map((x,i)=>[x,i])),q=x=>at.has(x[0])?at.get(x[0]):1e9;
+  G[k].sort((a,b)=>q(a)-q(b)||a[1]-b[1]||(a[0]<b[0]?-1:a[0]>b[0]?1:0));
+  L[k]=k==="games"?G[k].map(x=>x[0]):G[k].map(x=>x[2]).filter(x=>x&&typeof x==="object"&&!Array.isArray(x)&&typeof x.t==="string")}
+ return L;
+}
+function lnApply(){
+ const before=JSON.stringify(lnFlat()),L=lnUnflat();
+ KS.forEach(k=>S[k]=L[k]);S.games=L.games;S.order=L.order;S.cnt=L.cnt;S.place=L.place;
+ SYNCSET.forEach(k=>{if(k in L.set)S.set[k]=L.set[k]});V={c:{},p:{},v:{},e:{},...L.V};
+ persist();fill();items();
+ if(JSON.stringify(lnFlat())!==before)toast("🔗 Lists updated from your other device");
+}
+/* what arrives is checked before use; for each entry the newer one wins */
+const lnOkP=p=>typeof p==="string"&&p.length<4000&&(p==="order"||/^(c|p|v|e|games)\u0002$/.test(p)||/^(c|p|v|e|games|cnt|place)\u0001/.test(p)||/^V\u0001[^\u0001]+\u0001/.test(p)||(p.slice(0,4)==="set"+LCA&&SYNCSET.includes(p.slice(4))));
+const lnOkE=e=>Array.isArray(e)&&e.length===2&&Number.isFinite(e[0])&&e[0]>0&&(e[1]===null||typeof e[1]==="string");
+const lnNewer=(a,b)=>a[0]!==b[0]?a[0]>b[0]:String(a[1])>String(b[1]);
+function lnMerge(R){
+ let ch=false,back=false;const P=M.P;R=R&&typeof R==="object"?R:{};
+ for(const p in R){const e=R[p];if(!lnOkP(p)||!lnOkE(e))continue;M.c=Math.max(M.c||0,e[0]);if(!P[p]||lnNewer(e,P[p])){P[p]=[e[0],e[1]];ch=true}}
+ for(const p in P){const e=Object.prototype.hasOwnProperty.call(R,p)?R[p]:null;if(!lnOkE(e)||lnNewer(P[p],e)){back=true;break}}
+ return{ch,back};
 }
 function lnPub(now){clearTimeout(lnT);lnT=setTimeout(()=>lnSendAll(),now?0:400)}
 async function lnSendAll(to){
- if(!lnK)return;const bs=(to?[to]:mq).filter(b=>b.ok);if(!bs.length)return;
- let u;try{u=await lnPack({d:LN.me,ts:LN.ts||0,L:lists()})}catch(e){return}
- bs.forEach(b=>b.pub(u));
+ if(!lnK||!M)return;const bs=(to?[to]:mq).filter(b=>b.ok);if(!bs.length)return;
+ let u;try{u=await lnPack({v:3,d:LN.me,P:M.P})}catch(e){return}
+ bs.forEach(b=>{b.pub(u);b.need=false});LN.sync=Date.now();lnSave();lnTime();
 }
 /* the code makes both the key and the channel name, slowly, so the channel can't be traced back to the code */
 const ENC=new TextEncoder(),DEC=new TextDecoder();
 async function lnKey(code){
  const base=await crypto.subtle.importKey("raw",ENC.encode(code),"PBKDF2",false,["deriveBits"]);
- const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:ENC.encode("challenge-roulette-link-v2"),iterations:200000},base,384));
+ const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:ENC.encode("challenge-roulette-link-v3"),iterations:200000},base,384));
  const key=await crypto.subtle.importKey("raw",bits.slice(0,32),"AES-GCM",false,["encrypt","decrypt"]);
- return{code,key,topic:"chroulette/v2/"+Array.from(bits.slice(32),x=>x.toString(16).padStart(2,"0")).join("")};
+ return{code,key,topic:"chroulette/v3/"+Array.from(bits.slice(32),x=>x.toString(16).padStart(2,"0")).join("")};
 }
 const zip=(b,how)=>new Response(new Blob([b]).stream().pipeThrough(how)).arrayBuffer().then(x=>new Uint8Array(x));
 async function lnPack(o){
@@ -1121,14 +1183,15 @@ const mVi=n=>{const b=[];do{let x=n%128;n=Math.floor(n/128);if(n>0)x|=128;b.push
 const mS=s=>{const u=ENC.encode(s);return[u.length>>8,u.length&255,...u]};
 function mP(h,...parts){let n=0;parts.forEach(p=>n+=p.length);const v=mVi(n),o=new Uint8Array(1+v.length+n);o[0]=h;o.set(v,1);let i=1+v.length;parts.forEach(p=>{o.set(p,i);i+=p.length});return o}
 function mqOpen(url){
- const b={ok:false,ws:null,n:0,rt:0,pt:0,seen:undefined};
+ const b={ok:false,ws:null,n:0,rt:0,pt:0,rx:0,got:false,need:true};
  b.go=()=>{
-  clearTimeout(b.rt);if(!LN.role||!lnK||b.ws)return;
+  clearTimeout(b.rt);if(!LN.code||!lnK||b.ws)return;
   let ws;try{ws=new WebSocket(url,"mqtt")}catch(e){return b.later()}
   b.ws=ws;ws.binaryType="arraybuffer";let buf=new Uint8Array(0);
   const topic=lnK.topic,ct=setTimeout(()=>{if(b.ws===ws&&!b.ok)ws.close()},10000);
-  ws.onopen=()=>ws.send(mP(0x10,mS("MQTT"),[4,2,0,60],mS("cr"+Math.random().toString(36).slice(2,12))));
+  ws.onopen=()=>ws.send(mP(0x10,mS("MQTT"),[4,2,0,120],mS("cr"+Math.random().toString(36).slice(2,12))));
   ws.onmessage=e=>{
+   if(b.ws!==ws)return;b.rx=Date.now();
    const d=new Uint8Array(e.data),nb=new Uint8Array(buf.length+d.length);nb.set(buf);nb.set(d,buf.length);buf=nb;
    while(buf.length>=2){
     let m=1,len=0,j=1,x;
@@ -1136,86 +1199,144 @@ function mqOpen(url){
     if(buf.length<j+len)return;
     const h=buf[0],body=buf.slice(j,j+len);buf=buf.slice(j+len);
     if(h>>4===2){clearTimeout(ct);if(body[1]){ws.close();return}
-     b.ok=true;b.n=0;b.seen=undefined;ws.send(mP(0x82,[0,1],mS(topic),[0]));
+     b.ok=true;b.n=0;b.got=false;b.need=true;ws.send(mP(0x82,[0,1],mS(topic),[0]));
      b.pt=setInterval(()=>{try{ws.send(new Uint8Array([0xC0,0]))}catch(e){}},30000);
-     /* after the kept copy has had time to arrive: if this device has newer lists, or there is no copy yet, send ours */
-     setTimeout(()=>{if(b.ws===ws&&b.ok&&(b.seen===undefined||b.seen<(LN.ts||0)))lnSendAll(b)},1500);
+     /* the kept copy comes first; after it has had time to arrive, send ours if it has anything the kept copy lacks */
+     setTimeout(()=>{if(b.ws===ws&&b.ok&&(b.need||!b.got))lnSendAll(b)},1500);
      lnNet()}
     else if(h>>4===3){const tl=(body[0]<<8)|body[1];lnIn(b,body.slice(2+tl+(h&6?2:0)))}
    }};
   ws.onclose=()=>{clearTimeout(ct);clearInterval(b.pt);if(b.ws!==ws)return;b.ws=null;b.ok=false;lnNet();b.later()};
   ws.onerror=()=>{};
  };
- b.later=()=>{clearTimeout(b.rt);if(!LN.role)return;b.n++;b.rt=setTimeout(b.go,Math.min(30000,1000*2**Math.min(b.n,5)))};
+ b.later=()=>{clearTimeout(b.rt);if(!LN.code)return;b.n++;b.rt=setTimeout(b.go,Math.min(30000,1000*2**Math.min(b.n,5)))};
  b.pub=u=>{try{if(b.ok&&b.ws)b.ws.send(mP(0x31,mS(lnK.topic),u))}catch(e){}};
+ /* after the phone was asleep: check the connection really answers, and start over if not */
+ b.check=()=>{if(!b.ws){b.n=0;return b.go()}if(!b.ok)return;const t=Date.now(),ws=b.ws;try{ws.send(new Uint8Array([0xC0,0]))}catch(e){}setTimeout(()=>{if(b.ws===ws&&b.rx<t)ws.close()},6000)};
  b.close=()=>{clearTimeout(b.rt);clearInterval(b.pt);const ws=b.ws;b.ws=null;b.ok=false;if(ws)try{ws.send(new Uint8Array([0xE0,0]));ws.close()}catch(e){}};
  b.go();return b;
 }
-/* what arrives from the other device is checked before use */
-const arrO=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==="object"&&typeof x.t==="string"):[];
-const objO=o=>o&&typeof o==="object"&&!Array.isArray(o)?o:{};
-const strA=a=>Array.isArray(a)?a.filter(x=>typeof x==="string"):[];
-function lnClean(L){L=objO(L);const o={games:strA(L.games),order:strA(L.order),cnt:objO(L.cnt),place:objO(L.place),set:objO(L.set),V:objO(L.V)};KS.forEach(k=>o[k]=arrO(L[k]));return o}
-/* first link: keep everything from both devices, the newer one winning where they clash */
-function lnMerge(A,at,B,bt){
- const[N,O]=bt>at?[B,A]:[A,B],o={},key=x=>(x.g||"")+"\n"+String(x.t).toLowerCase();
- KS.forEach(k=>{const s=new Set(N[k].map(key));o[k]=[...N[k],...O[k].filter(x=>!s.has(key(x)))]});
- o.games=[...new Set([...N.games,...O.games])];o.order=[...new Set([...N.order,...O.order])];
- o.cnt={...O.cnt,...N.cnt};o.place={...O.place,...N.place};o.set={...O.set,...N.set};o.V={};
- KS.forEach(k=>o.V[k]={...objO(O.V[k]),...objO(N.V[k])});
- return o;
-}
-function lnApply(L,ts){
- const before=JSON.stringify(lists());lnApp=true;
- try{KS.forEach(k=>S[k]=L[k]);S.games=L.games;S.order=L.order;S.cnt=L.cnt;S.place=L.place;
-  SYNCSET.forEach(k=>{if(k in L.set)S.set[k]=L.set[k]});V={c:{},p:{},v:{},e:{},...L.V};
-  LN.ts=ts;lnSave();persist();fill();items()}finally{lnApp=false}
- if(JSON.stringify(lists())!==before)toast("🔗 Lists updated from your other device");
-}
 async function lnIn(b,u){
- if(!u.length||!lnK)return;let m;
+ if(!u.length||!lnK||!M)return;let m;
  try{m=await lnUnpack(u)}catch(e){return}
- if(!m||typeof m!=="object")return;const ts=+m.ts||0;
- b.seen=Math.max(b.seen||0,ts);
- if(m.d===LN.me)return;
- const L=lnClean(m.L);
- if(!LN.paired){LN.paired=true;lnApply(lnMerge(lnClean(lists()),LN.ts||0,L,ts),Date.now());lnPub(true);toast("🔗 Linked. Your lists are in sync");lnNet();return}
- if(ts>(LN.ts||0))lnApply(L,ts);
- else if(ts<(LN.ts||0))lnPub();
+ if(!m||typeof m!=="object"||m.v!==3||!m.P||!M)return;
+ const r=lnMerge(m.P),mine=m.d===LN.me;
+ b.got=true;b.need=r.back;LN.sync=Date.now();
+ /* typing a code or opening a link means another device made it, so any copy counts */
+ if((!mine||LN.join)&&!LN.seen){LN.seen=true;toast("🔗 Linked. Your lists are in sync")}
+ lnSave();
+ if(r.ch){mSave();lnApply();mq.forEach(x=>{if(x!==b)x.need=true})}
+ if(!mine&&(r.ch||r.back))mq.forEach(x=>{if(x.need)lnSendAll(x)});
+ lnNet();
 }
 function lnStop(){clearTimeout(lnT);mq.forEach(b=>b.close());mq=[]}
 async function lnStart(){
- lnStop();if(!LN.role||!lnOk())return lnNet();
+ lnStop();if(!LN.code||!lnOk())return lnNet();
  if(!LN.me){LN.me=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,"0")).join("");lnSave()}
- lnSt="conn";lnUI();const code=LN.code;
- if(!lnK||lnK.code!==code){try{const k=await lnKey(code);if(LN.code!==code||!LN.role)return;lnK=k}catch(e){lnSt="neterr";return lnUI()}}
- if(mq.length||!LN.role)return;
+ mInit();lnSt="conn";lnUI();const code=LN.code;
+ if(!lnK||lnK.code!==code){try{const k=await lnKey(code);if(LN.code!==code)return;lnK=k}catch(e){lnSt="neterr";return lnUI()}}
+ if(mq.length||LN.code!==code)return;
  mq=BROKERS.map(mqOpen);
 }
 function lnNet(){
  const up=mq.some(b=>b.ok),tried=mq.length&&mq.every(b=>b.n>=2);
- lnSt=!LN.role?"off":up?(LN.paired?"on":"wait"):tried?(LN.paired?"offline":"neterr"):"conn";
+ lnSt=!LN.code?"off":up?(LN.seen?"on":"wait"):navigator.onLine===false?"offline":tried?"neterr":"conn";
  lnUI();
 }
-const lnWake=()=>{if(!document.hidden&&LN.role)mq.forEach(b=>{if(!b.ws){b.n=0;b.go()}else if(b.ok)try{b.ws.send(new Uint8Array([0xC0,0]))}catch(e){}})};
-document.addEventListener("visibilitychange",lnWake);addEventListener("online",lnWake);
+const lnWake=()=>{if(!document.hidden&&LN.code)mq.forEach(b=>b.check())};
+document.addEventListener("visibilitychange",lnWake);addEventListener("online",lnWake);addEventListener("offline",()=>{if(LN.code)lnNet()});
+setInterval(lnTime,30000);
+
+/* joining: by the code, or by opening the link or QR code another device shows */
+const lnURL=c=>location.origin+location.pathname+"#link="+c;
+const lnFmt=c=>c.slice(0,3)+" "+c.slice(3);
+function lnCode(s){s=String(s||"");const m=s.match(/link=([A-Za-z0-9 -]+)/);if(m)s=m[1];s=s.toUpperCase().replace(/[^A-Z0-9]/g,"");return s.length===6&&[...s].every(x=>LA.includes(x))?s:""}
+function lnSet(c,join){lnStop();LN={code:c,me:LN.me,sync:0,seen:false,join:!!join};M=null;lnSave();mSave();lnAdd=false;if(c){mInit();lnStart()}else{lnSt="off";lnUI()}}
 function lnAct(a){
- if(a==="host"){const r=crypto.getRandomValues(new Uint32Array(6));let c="";r.forEach(v=>c+=LA[v%LA.length]);LN={...LN,code:c,role:"host",paired:false};lnSave();lnStart()}
- else if(a==="join"){const c=($("#lni").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!==6)return toast("Type the 6-letter code from your other device");LN={...LN,code:c,role:"join",paired:false};lnSave();lnStart()}
- else if(a==="off"){lnStop();LN={...LN,code:"",role:"",paired:false};lnSave();lnSt="off";lnUI();toast("Unlinked. Your lists stay on this device")}
- else if(a==="retry"){lnStart()}
+ if(a==="new"){const r=crypto.getRandomValues(new Uint32Array(6));let c="";r.forEach(v=>c+=LA[v%LA.length]);lnSet(c)}
+ else if(a==="join"){const i=$("#lni"),c=lnCode(i&&i.value);if(!c)return toast("Type the 6-character code from your other device");if(c===LN.code)return toast("This device already uses that code");lnSet(c,true);toast("🔗 Linking…")}
+ else if(a==="off"){lnSet("");toast("Unlinked. Your lists stay on this device")}
+ else if(a==="sync"){if(mq.some(b=>b.ok)){lnSendAll();mq.forEach(b=>b.check());toast("Synced")}else{lnStart();toast("Connecting…")}}
+ else if(a==="add"){lnAdd=!lnAdd;lnUI()}
+ else if(a==="copy"){const u=lnURL(LN.code);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("Link copied. Open it on your other device"),()=>toast("Couldn’t copy. The link is "+u))}
+ else if(a==="share")navigator.share({title:"Challenge Roulette",text:"Open this to link Challenge Roulette (code "+lnFmt(LN.code)+")",url:lnURL(LN.code)}).catch(()=>{});
 }
+const lnAgo=t=>{const s=(Date.now()-t)/1000;return s<60?"just now":s<3600?Math.floor(s/60)+" min ago":s<86400?Math.floor(s/3600)+" h ago":Math.floor(s/86400)+" days ago"};
+function lnTime(){const e=$("#lnt");if(e)e.textContent=LN.sync?"Last synced "+lnAgo(LN.sync):"Not synced yet"}
 function lnUI(){
  const el=$("#lnb");if(!el)return;
  const B=(a,l,k)=>`<button class="${k==null?"g":k}" data-l="${a}">${l}</button>`;
- if(!LN.role){el.innerHTML=`<div class="row">${B("host","Show a code","")}<span class="mut">or</span><input id="lni" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Code from your other device">${B("join","Link")}</div><p class="hint">Show a code on one device, then type it on the other.</p>`;return}
- const st={on:["on","Linked: your lists are in sync. Changes reach your other device even if it’s closed right now"],
-  wait:["wait",LN.role==="host"?"Waiting for your other device. Open the app there, go to Setup and type this code":"Looking for the device that showed this code. Open the app on it once, so its lists can be shared"],
-  conn:["wait","Connecting…"],offline:["","Offline. Your changes sync when you’re back online"],
-  neterr:["","Can’t reach the linking service. Check the internet connection. It keeps trying"]}[lnSt]||["","Not connected"];
- el.innerHTML=`<div class="lbl">${LN.role==="host"?"Your code":"Linked to code"}</div><div id="lnc">${esc(LN.code)}</div><p class="row" style="margin:4px 0"><span class="dot ${st[0]}"></span><span class="grow">${esc(st[1])}</span></p><div class="row">${lnSt==="neterr"||lnSt==="offline"?B("retry","Try again"):""}${B("off","Unlink")}</div>`;
+ if(!LN.code){el.innerHTML=`<div class="row">${B("new","🔗 Link a device","")}</div><p class="hint">Then scan the QR code it shows with your other device’s camera, or type the code there.</p><div class="row"><span class="mut">Got a code from your other device?</span><input id="lni" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M 2QX" aria-label="Code from your other device">${B("join","Link")}</div>`;return}
+ const st={on:["on","In sync. Changes reach your other devices, even ones that are closed right now"],
+  wait:["wait","Ready. Now scan this QR code with your other device’s camera, or type the code there"],
+  conn:["wait","Connecting…"],offline:["","Offline. Your changes are kept and sync when you’re back online"],
+  neterr:["","Can’t reach the sync servers right now. It keeps trying"]}[lnSt]||["","Not connected"];
+ const show=lnAdd||!LN.seen;
+ if(show&&(!qrS||qrS[0]!==LN.code))try{qrS=[LN.code,qrSvg(lnURL(LN.code))]}catch(e){qrS=[LN.code,""]}
+ el.innerHTML=`<p class="row" style="margin:4px 0"><span class="dot ${st[0]}"></span><span class="grow">${esc(st[1])}</span></p><p class="hint" id="lnt"></p>`+
+  (show?`<div id="lnq">${qrS[1]?`<div id="lnqr" role="img" aria-label="QR code that links a device">${qrS[1]}</div>`:""}<div class="grow"><div class="lbl">Code</div><div id="lnc">${esc(lnFmt(LN.code))}</div><p class="hint">Scan the QR code with the other device’s camera. Or open the app there, go to Setup → Link your devices and type the code. Any number of devices can use it.</p><div class="row">${B("copy","Copy link")}${navigator.share?B("share","Share link"):""}</div></div></div>`:"")+
+  `<div class="row">${LN.seen?B("add",show?"Hide code":"➕ Add another device"):""}${B("sync","Sync now")}${B("off","Unlink this device")}</div>`;
+ lnTime();
 }
-function lnBoot(){if(!lnOk()){const s=$("#ln");if(s)s.remove();return}lnSig=JSON.stringify(lists());lnUI();if(LN.role)lnStart()}
+/* opened from a link or QR code: returns true when it started linking */
+function lnHash(){
+ const h=location.hash.match(/link=([A-Za-z0-9 %-]+)/);if(!h)return false;
+ try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+ const c=lnCode("link="+decodeURIComponent(h[1]));tabs("setup");setTimeout(()=>{const s=$("#ln");if(s)s.scrollIntoView({block:"center"})},50);
+ if(!c){toast("That link’s code doesn’t look right. Type the code instead");return false}
+ if(c===LN.code)return false;
+ lnSet(c,true);toast("🔗 Linking…");return true;
+}
+addEventListener("hashchange",()=>{if(lnOk())lnHash()});
+function lnBoot(){
+ if(!lnOk()){const s=$("#ln");if(s)s.remove();return}
+ if(lnHash())return;
+ lnUI();if(LN.code)lnStart();
+}
+
+/* QR code (byte mode, error correction M), drawn as SVG */
+function qrSvg(text){
+ const data=[...ENC.encode(text)],ECW=[10,16,26,18,24,16,18,22,22,26],NB=[1,1,1,2,2,4,4,4,5,5];
+ const raw=v=>{let r=(16*v+128)*v+64;if(v>=2){const a=Math.floor(v/7)+2;r-=(25*a-10)*a-55;if(v>=7)r-=36}return r};
+ let ver=0;for(let v=1;v<=10;v++)if((Math.floor(raw(v)/8)-ECW[v-1]*NB[v-1])*8>=4+(v<10?8:16)+8*data.length){ver=v;break}
+ if(!ver)throw Error("too long");
+ const n=17+4*ver,cap=Math.floor(raw(ver)/8)-ECW[ver-1]*NB[ver-1],bits=[],put=(x,l)=>{for(let i=l-1;i>=0;i--)bits.push(x>>>i&1)};
+ put(4,4);put(data.length,ver<10?8:16);data.forEach(b=>put(b,8));
+ put(0,Math.min(4,cap*8-bits.length));put(0,(8-bits.length%8)%8);
+ for(let p=0xEC;bits.length<cap*8;p^=0xEC^0x11)put(p,8);
+ const dc=[];for(let i=0;i<bits.length;i+=8)dc.push(parseInt(bits.slice(i,i+8).join(""),2));
+ const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z};
+ const ec=ECW[ver-1],dv=Array(ec).fill(0);dv[ec-1]=1;
+ for(let i=0,r=1;i<ec;i++){for(let j=0;j<ec;j++){dv[j]=mul(dv[j],r);if(j+1<ec)dv[j]^=dv[j+1]}r=mul(r,2)}
+ const rem=d=>{const r=Array(ec).fill(0);d.forEach(b=>{const f=b^r.shift();r.push(0);dv.forEach((c,i)=>r[i]^=mul(c,f))});return r};
+ const nb=NB[ver-1],rc=Math.floor(raw(ver)/8),ns=nb-rc%nb,sl=Math.floor(rc/nb),blocks=[];
+ for(let i=0,k=0;i<nb;i++){const d=dc.slice(k,k+sl-ec+(i<ns?0:1));k+=d.length;const e=rem(d);if(i<ns)d.push(0);blocks.push(d.concat(e))}
+ const cw=[];for(let i=0;i<blocks[0].length;i++)blocks.forEach((b,j)=>{if(i!==sl-ec||j>=ns)cw.push(b[i])});
+ const mod=[...Array(n)].map(()=>Array(n).fill(false)),fn=[...Array(n)].map(()=>Array(n).fill(false));
+ const set=(x,y,d)=>{mod[y][x]=d;fn[y][x]=true};
+ for(let i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+ [[3,3],[n-4,3],[3,n-4]].forEach(([x,y])=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const xx=x+dx,yy=y+dy,d=Math.max(Math.abs(dx),Math.abs(dy));if(xx>=0&&xx<n&&yy>=0&&yy<n)set(xx,yy,d!==2&&d!==4)}});
+ if(ver>1){const na=Math.floor(ver/7)+2,st=Math.floor((ver*8+na*3+5)/(na*4-4))*2,ps=[6];for(let p=n-7;ps.length<na;p-=st)ps.splice(1,0,p);
+  ps.forEach((x,i)=>ps.forEach((y,j)=>{if(i===0&&j===0||i===0&&j===na-1||i===na-1&&j===0)return;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(x+dx,y+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}))}
+ const fmt=mk=>{const d=0<<3|mk;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=(d<<10|r)^0x5412,g=i=>(b>>>i&1)===1;
+  for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+  for(let i=0;i<8;i++)set(n-1-i,8,g(i));for(let i=8;i<15;i++)set(8,n-15+i,g(i));set(8,n-8,true)};
+ fmt(0);
+ if(ver>=7){let r=ver;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=ver<<12|r;for(let i=0;i<18;i++){const d=(b>>>i&1)===1,a=n-11+i%3,c=Math.floor(i/3);set(a,c,d);set(c,a,d)}}
+ let i=0;for(let r=n-1;r>=1;r-=2){if(r===6)r=5;for(let v=0;v<n;v++)for(let j=0;j<2;j++){const x=r-j,y=((r+1)&2)===0?n-1-v:v;if(!fn[y][x]&&i<cw.length*8){mod[y][x]=(cw[i>>>3]>>>(7-(i&7))&1)===1;i++}}}
+ const MS=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+ const mask=k=>{for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!fn[y][x]&&MS[k](x,y))mod[y][x]=!mod[y][x]};
+ const pen=()=>{let p=0,dark=0;
+  for(let a=0;a<n;a++){let rx=1,ry=1;for(let b=1;b<n;b++){
+   if(mod[a][b]===mod[a][b-1]){rx++;if(rx===5)p+=3;else if(rx>5)p++}else rx=1;
+   if(mod[b][a]===mod[b-1][a]){ry++;if(ry===5)p+=3;else if(ry>5)p++}else ry=1}}
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(mod[y][x])dark++;if(x<n-1&&y<n-1){const c=mod[y][x];if(c===mod[y][x+1]&&c===mod[y+1][x]&&c===mod[y+1][x+1])p+=3}}
+  return p+10*Math.floor(Math.abs(dark*20-n*n*10)/(n*n))};
+ let best=0,bp=Infinity;for(let k=0;k<8;k++){mask(k);fmt(k);const p=pen();if(p<bp){bp=p;best=k}mask(k)}
+ mask(best);fmt(best);
+ let d="";for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(mod[y][x])d+=`M${x+4} ${y+4}h1v1h-1z`;
+ return `<svg viewBox="0 0 ${n+8} ${n+8}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
 
 document.addEventListener("click",e=>{
  if(bind&&!e.target.closest("[data-hk]")){bind=null;hk()}
