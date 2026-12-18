@@ -112,7 +112,7 @@ li select{padding:6px;min-height:36px;max-width:12em}
 .seg button.on{background:var(--ch);color:var(--bg);border-color:transparent}
 .seg button.on[data-q=p],.seg button.on[data-lv=brutal]{background:var(--pu)}.seg button.on[data-q=v]{background:var(--pv)}.seg button.on[data-q=e]{background:var(--ev)}
 #qt{margin:4px 0 6px}
-#dfr{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px}#aut.on{border-color:var(--ch);color:var(--ch)}
+#dfr{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px}#aut.on,#lnk.on{border-color:var(--ch);color:var(--ch)}
 .chip{background:var(--in);color:var(--tx);border:1px solid var(--bd);border-radius:999px;padding:4px 14px;min-height:34px;font-size:.9rem}
 .chip.hot{color:var(--pu);border-color:var(--pu)}
 /* linking devices */
@@ -150,7 +150,7 @@ body.big #sum .sc{max-width:1100px;padding:3vmin}body.big .hl{font-size:clamp(1.
 
 <section class="pl" id="arena">
  <div id="hud"><span id="hs" class="grow"></span><button class="g" data-a="sum">🌙 Summary</button><button class="g" data-a="fs">⛶ Full screen</button><button class="g" data-a="big">✕ Exit big screen</button></div>
- <div id="dfr"><button class="chip" data-a="lv" id="dif" title="Difficulty. Tap to change it."></button><button class="chip" data-a="auto" id="aut" title="Start the timer on its own after each roll. Tap to turn it on or off."></button></div>
+ <div id="dfr"><button class="chip" data-a="lv" id="dif" title="Difficulty. Tap to change it."></button><button class="chip" data-a="auto" id="aut" title="Start the timer on its own after each roll. Tap to turn it on or off."></button><button class="chip" data-a="lnk" id="lnk" hidden title="Link your devices"></button></div>
  <div class="lbl" id="prog" hidden></div>
  <div id="cols">
  <div class="half v" id="pa" hidden><div class="lbl" id="pal">Rules</div><ul id="pr"></ul><div class="row rb"><button class="g" data-a="pas" id="pab">🔄 New passive</button><button class="g" data-a="clrules" id="crb">Clear rule cards</button></div></div>
@@ -1182,7 +1182,22 @@ function instApp(){
  if(!bip)return toast("Use your browser’s menu: Install app, or Add to Home screen");
  const p=bip;bip=null;$("#inst").hidden=true;p.prompt();Promise.resolve(p.userChoice).catch(()=>{});
 }
-if(WEB&&"serviceWorker" in navigator)addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+if(WEB&&"serviceWorker" in navigator)addEventListener("load",()=>{navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{})});
+/* an installed app often just resumes the page it already had, so it checks for a newer version whenever it comes
+   back to the front and reloads into it (never mid-timer). That keeps every device on the same way of syncing */
+const APPV="2026-12-18b";
+let updT=0;
+async function updCheck(force){
+ if(!WEB||navigator.onLine===false||(!force&&Date.now()-updT<60000))return;updT=Date.now();
+ try{const r=await fetch(location.pathname+"?fresh="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+  const m=(await r.text()).match(/const APPV="([^"]+)"/);if(!m||m[1]===APPV)return;
+  if(ph==="run"||ph==="pause"||!$("#popc").hidden)return;
+  let k="";try{k=sessionStorage.getItem("crp2upd")||""}catch(x){}if(k===m[1])return;
+  try{sessionStorage.setItem("crp2upd",m[1])}catch(x){}
+  try{const c=await caches.keys();await Promise.all(c.map(n=>caches.open(n).then(z=>Promise.all([z.delete("index.html"),z.delete("./")]))))}catch(x){}
+  location.reload()}catch(x){}
+}
+if(WEB){document.addEventListener("visibilitychange",()=>{if(!document.hidden)updCheck()});setInterval(()=>{if(!document.hidden)updCheck()},30*60000);addEventListener("load",()=>setTimeout(()=>updCheck(true),2500))}
 
 /* link devices: the same lists on every linked device, with a code. The lists are encrypted with the
    code on this device, then passed through two free public message servers (EMQX and HiveMQ, both at
@@ -1372,11 +1387,15 @@ function lnAct(a){
  else if(a==="share")navigator.share({title:"Challenge Roulette",text:"Open this to link Challenge Roulette (code "+lnFmt(LN.code)+")",url:lnURL(LN.code)}).catch(()=>{});
 }
 const lnAgo=t=>{const s=(Date.now()-t)/1000;return s<60?"just now":s<3600?Math.floor(s/60)+" min ago":s<86400?Math.floor(s/3600)+" h ago":Math.floor(s/86400)+" days ago"};
-function lnTime(){const e=$("#lnt");if(e)e.textContent=LN.sync?"Last synced "+lnAgo(LN.sync):"Not synced yet"}
+function lnTime(){const e=$("#lnt");if(e)e.textContent=(LN.sync?"Last synced "+lnAgo(LN.sync):"Not synced yet")+" · App version "+APPV}
+/* the sync status also shows on the Play tab, and a tap there goes to Link your devices */
+function lnChip(){const c=$("#lnk");if(!c)return;c.hidden=!lnOk();if(c.hidden)return;
+ c.textContent=!LN.code?"🔗 Link devices":({on:"🔗 In sync",wait:"🔗 Waiting for a device",conn:"🔗 Connecting…",offline:"🔗 Offline",neterr:"🔗 Can’t reach sync"}[lnSt]||"🔗 Linked");
+ c.classList.toggle("on",!!LN.code&&lnSt==="on")}
 function lnUI(){
- const el=$("#lnb");if(!el)return;
+ lnChip();const el=$("#lnb");if(!el)return;
  const B=(a,l,k)=>`<button class="${k==null?"g":k}" data-l="${a}">${l}</button>`;
- if(!LN.code){el.innerHTML=`<div class="row">${B("new","🔗 Link a device","")}</div><p class="hint">Then scan the QR code it shows with your other device’s camera, or type the code there.</p><div class="row"><span class="mut">Got a code from your other device?</span><input id="lni" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M 2QX" aria-label="Code from your other device">${B("join","Link")}</div>`;return}
+ if(!LN.code){el.innerHTML=`<div class="row">${B("new","🔗 Link a device","")}</div><p class="hint">Then scan the QR code it shows with your other device’s camera, or type the code there.</p><div class="row"><span class="mut">Got a code from your other device?</span><input id="lni" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M 2QX" aria-label="Code from your other device">${B("join","Link")}</div><p class="hint">App version ${APPV}. Linked devices should show the same version. The app updates itself when it’s opened online.</p>`;return}
  const st={on:["on","In sync. Changes reach your other devices, even ones that are closed right now"],
   wait:["wait","Ready. Now scan this QR code with your other device’s camera, or type the code there"],
   conn:["wait","Connecting…"],offline:["","Offline. Your changes are kept and sync when you’re back online"],
@@ -1464,7 +1483,7 @@ document.addEventListener("click",e=>{
  if(t.id==="ptest"){party("cheer",true);setTimeout(()=>party("trombone",true),1700);setTimeout(()=>party("horn",true),4200);return}
  if(t.dataset.x)return act(t.dataset.x,t.dataset.k,t.dataset.i,t);
  const a=t.dataset.a;
- if(a==="roll")roll();else if(a==="start")start();else if(a==="hold"){autoOff();draw()}else if(a==="jump")jumpTo(t.dataset.j);
+ if(a==="roll")roll();else if(a==="start")start();else if(a==="hold"){autoOff();draw()}else if(a==="jump")jumpTo(t.dataset.j);else if(a==="lnk"){tabs("setup");setTimeout(()=>jumpTo("ln"),30)}
  else if(a==="auto"){S.set.auto=!S.set.auto;persist();fill();if(!S.set.auto)autoOff();draw();toast(S.set.auto?"The timer starts on its own after each roll":"The timer waits for you to start it")}else if(a==="restart")restart();else if(a==="pas"){rollPas(pas?pas.k:"");draw()}
  else if(a==="pause"){left=(end-Date.now())/1000;clearInterval(iv);lock(false);ph="pause";draw()}
  else if(a==="resume"){end=Date.now()+left*1000;ph="run";clearInterval(iv);iv=setInterval(tick,200);lock(true);draw()}

@@ -1,6 +1,6 @@
 /* Offline support. The page is fetched fresh when online (so updates show up),
    and the saved copy is used when offline or when the network is slow. */
-const V = "roulette-v1";
+const V = "roulette-v2";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"];
 
 self.addEventListener("install", e => {
@@ -16,15 +16,17 @@ self.addEventListener("activate", e => {
 });
 
 self.addEventListener("fetch", e => {
-  const r = e.request;
-  if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
+  const r = e.request, u = new URL(r.url);
+  /* the page's own update check (?fresh=) always goes straight to the network */
+  if (r.method !== "GET" || u.origin !== location.origin || u.searchParams.has("fresh")) return;
 
   if (r.mode === "navigate") {
     e.respondWith(new Promise(res => {
       let done = false;
       const fromCache = () => caches.match("index.html").then(m => m || caches.match("./"));
       const slow = setTimeout(() => fromCache().then(m => { if (m && !done) { done = true; res(m); } }), 3000);
-      fetch(r).then(x => {
+      /* no-cache: always ask the server, so a new version is never held back by the browser's own cache */
+      fetch(r.url, { cache: "no-cache" }).then(x => {
         if (x.ok) { const c = x.clone(); caches.open(V).then(z => z.put("index.html", c)); }
         if (!done) { done = true; clearTimeout(slow); res(x); }
       }).catch(() => fromCache().then(m => {
